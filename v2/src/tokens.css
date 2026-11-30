@@ -1,0 +1,50 @@
+/* 신양愛소리 v2 디자인 토큰. 배치 원칙: 휴대폰 한 줄 화면, 상자 대신 여백과 가는 선, 답이 되는 문장이 가장 크다. */
+/* 흰 배경 + 파랑 하나로 고정한다(휴대폰이 다크 모드여도 같다). 빨강·호박색은 결항·주의라는 뜻이 있을 때만 쓴다. */
+:root{
+  color-scheme:light;
+  /* 색: 바탕 */
+  --bg:#FFFFFF;
+  --tint:#F1F5FF;          /* 파란 기운의 옅은 면: 판정 칸, 눌린 단추 */
+  --line:#E2E8F3;          /* 가는 구분선 */
+  /* 색: 글자 */
+  --ink:#0E1A33;           /* 본문. 순검정 대신 남색 기운 */
+  --ink-2:#3D4A66;         /* 보조 문장 */
+  --muted:#5F6B85;         /* 설명·출처 (흰 바탕 대비 5.4:1) */
+  /* 색: 포인트 */
+  --blue:#1D4FD7;          /* 단추, 선택, 운항 */
+  --blue-deep:#163A9E;     /* 눌렀을 때 */
+  --on-blue:#FFFFFF;
+  --wave-1:#3B82F6; --wave-2:#2563EB; --wave-3:#1E3A8A;   /* 시작 화면의 낱말 세 줄 */
+  /* 색: 뜻이 있는 색 */
+  --red:#C8281E;  --red-tint:#FDEFEC; --on-red:#FFFFFF;   /* 결항 */
+  --amber:#8F5200; --amber-tint:#FFF4DD;   /* 주의·지난 자료 */
+  /* 색: 지도 */
+  --sea:#E4ECFF; --land:#FFFFFF; --shore:#5B7DD6; --road:#8792AB; --trail:#1D4FD7;   /* 해안선·길은 바탕 대비 3:1 이상 */
+  /* 색: 그림 */
+  --dot:#6E8BDC;           /* 산점도의 정상 운항일 */
+  --track:rgba(14,26,51,.1);  /* 확률 막대의 바탕 */
+  --on-photo:#FFFFFF; --scrim:rgba(8,18,44,.78);   /* 사진 위 글자와 그 밑의 어둠 */
+  --float:0 2px 10px rgba(14,26,51,.16);            /* 지도 위에 뜬 단추 */
+  /* 글자 */
+  --font:'NanumSquareRound','Sinyang Hanja',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+  /* rem으로 적어 휴대폰의 글자 크기 설정을 따른다. 읽는 글은 모두 16px 이상. */
+  --t-cap:.9375rem;        /* 15px 출처, 단위, 꼬리표 */
+  --t-sm:1rem;             /* 16px 보조 정보 */
+  --t-body:1.0625rem;      /* 17px 본문 */
+  --t-lead:1.1875rem;      /* 19px 항목 이름 */
+  --t-title:1.4375rem;     /* 23px 화면 제목 */
+  --t-answer:1.875rem;     /* 30px 답이 되는 문장 */
+  --t-dim:1.5rem;          /* 24px 답을 모를 때의 문장 */
+  --t-num:1.625rem;        /* 26px 파고·바람 숫자 */
+  --t-tiny:.8125rem;       /* 13px 사진 위 번호 하나뿐 */
+  /* 간격 */
+  --gutter:20px;           /* 화면 좌우 여백 */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:36px;
+  /* 모양 */
+  --r:14px;                /* 면, 사진, 지도 */
+  --r-pill:999px;          /* 단추, 꼬리표 */
+  --tap:46px;              /* 누르는 곳의 최소 높이와 폭 */
+  /* 움직임 */
+  --ease:cubic-bezier(.16,1,.3,1);
+  --tabbar:4rem;           /* 글자 크기 설정을 따라 커진다 */
+}

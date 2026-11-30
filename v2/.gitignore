@@ -1,0 +1,7 @@
+dist/
+android/out/
+android/assets/
+android/tools/*.jar
+android/tools/*.keystore
+android/tools/signer/*.class
+__pycache__/
