@@ -1296,43 +1296,41 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
 ::selection{background:var(--sea-soft);color:var(--ink)}
 </style>
 <style id="sp-css">
-/* Splash: white ground, the village name, and the sea rising from below. */
-#splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#splash .sp-in{position:relative;z-index:1;text-align:center;padding:0 28px;margin-top:-18vh}
-#splash h1{margin:0;color:var(--hero,#1D4FD7);font-size:clamp(40px,12.5vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1.15}
-#splash p{margin:14px 0 0;color:#33415c;font-size:16px;font-weight:500;letter-spacing:-.01em;line-height:1.5;word-break:keep-all}
-#splash svg{position:absolute;left:0;bottom:0;width:200%;height:46vh;display:block}
-#splash .sp-sea{position:absolute;left:0;right:0;bottom:0;height:46vh}
-#splash.out{opacity:0;transform:translateY(-14px);transition:opacity .45s cubic-bezier(.16,1,.3,1),transform .45s cubic-bezier(.16,1,.3,1);pointer-events:none}
-@media (prefers-reduced-motion:no-preference){
-  #splash .sp-in{animation:sp-name .9s cubic-bezier(.16,1,.3,1) both}
-  #splash .sp-sea{animation:sp-rise 1.3s cubic-bezier(.16,1,.3,1) both}
-  #splash svg.a{animation:sp-drift 9s linear infinite}
-  #splash svg.b{animation:sp-drift 14s linear infinite}
-  #splash svg.c{animation:sp-drift 20s linear infinite}
-}
-@keyframes sp-name{from{opacity:0;transform:translateY(10px)}}
-@keyframes sp-rise{from{transform:translateY(60%)}}
-@keyframes sp-drift{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){#splash.out{transition:none}}
+/* Splash: one dot, words that push it aside and fold back into it, then the app name. */
+#splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;--sp:#1D4FD7}
+#splash .sp-row{display:flex;align-items:center;justify-content:center;height:1.3em;font-size:clamp(38px,12vw,56px);font-weight:800;letter-spacing:-.04em;line-height:1.3;color:var(--sp);transition:color .2s linear}
+#splash .sp-clip{display:block;overflow:hidden;width:0;white-space:nowrap;transition:width .32s cubic-bezier(.16,1,.3,1)}
+#splash .sp-clip.fold{transition:width .22s cubic-bezier(.7,0,.84,0)}
+#splash .sp-word{display:inline-block;padding-right:.16em}
+#splash .sp-dot{flex:none;width:.6em;height:.6em;border-radius:50%;background:var(--sp);transition:background-color .2s linear,transform .3s cubic-bezier(.16,1,.3,1);transform:scale(0)}
+#splash .sp-dot.on{transform:scale(1)}
+#splash .sp-sub{margin:16px 0 0;padding:0 28px;text-align:center;color:#33415c;font-size:16px;font-weight:500;letter-spacing:-.01em;line-height:1.5;word-break:keep-all;opacity:0;transform:translateY(6px);transition:opacity .4s cubic-bezier(.16,1,.3,1),transform .4s cubic-bezier(.16,1,.3,1)}
+#splash .sp-sub.on{opacity:1;transform:none}
+#splash.out{opacity:0;transition:opacity .4s cubic-bezier(.16,1,.3,1);pointer-events:none}
+@media (prefers-reduced-motion:reduce){#splash *,#splash.out{transition:none!important}}
 </style>
 <script id="sp-js">
 (function(){
   try{if(sessionStorage.getItem('sinyang.splash'))return;sessionStorage.setItem('sinyang.splash','1')}catch(e){}
   if(!document.body||document.getElementById('splash'))return;
-  var B=null;try{B=window.__G&&window.__G.D.live.buoy}catch(e){}
-  var wh=B&&isFinite(B.wh)?B.wh:0.8,amp=Math.max(6,Math.min(34,wh*14));
-  // 두 화면 폭만큼 그려서 반 폭씩 흘려보내면 이음매 없이 이어진다
-  function wave(a,n,y,ph){var d='M0 300 L0 '+y;for(var x=0;x<=1600;x+=8)d+=' L'+x+' '+(y+a*Math.sin((x/800*n+ph)*6.2832)).toFixed(1);return d+' L1600 300Z'}
-  function layer(cls,a,n,y,ph,fill){return '<svg class="'+cls+'" viewBox="0 0 1600 300" preserveAspectRatio="none" aria-hidden="true"><path d="'+wave(a,n,y,ph)+'" fill="'+fill+'"/></svg>'}
-  var s=document.createElement('div');s.id='splash';s.setAttribute('role','img');s.setAttribute('aria-label','신양愛소리, 추자도 신양2리 사운드스케이프');
-  s.innerHTML='<div class="sp-in"><h1>신양愛소리</h1><p>추자도 신양2리의 바다 소리와 뱃길</p></div>'+
-    '<div class="sp-sea">'+layer('c',amp*.7,2,70,.1,'#CFE0FB')+layer('b',amp*.9,3,112,.45,'#6E97F0')+layer('a',amp,2,160,.8,'#1D4FD7')+'</div>';
+  var NAME='신양愛소리',STEPS=[['파도','#1D4FD7'],['바람','#3B82F6'],['뱃길','#1E3A8A']],BRAND='#1D4FD7';
+  var s=document.createElement('div');s.id='splash';s.setAttribute('role','img');s.setAttribute('aria-label',NAME+', 추자도 신양2리의 바다 소리와 뱃길');
+  s.innerHTML='<div class="sp-row" aria-hidden="true"><span class="sp-clip"><span class="sp-word"></span></span><span class="sp-dot"></span></div><p class="sp-sub" aria-hidden="true">추자도 신양2리의 바다 소리와 뱃길</p>';
   document.body.appendChild(s);
-  var gone=false;function close(){if(gone)return;gone=true;s.classList.add('out');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},500)}
+  var clip=s.querySelector('.sp-clip'),word=s.querySelector('.sp-word'),dot=s.querySelector('.sp-dot'),sub=s.querySelector('.sp-sub');
+  var gone=false,timers=[];
+  function later(f,ms){timers.push(setTimeout(function(){if(!gone)f()},ms))}
+  function close(){if(gone)return;gone=true;timers.forEach(clearTimeout);s.classList.add('out');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},420)}
   s.addEventListener('click',close);
+  function open(txt,col){word.textContent=txt;s.style.setProperty('--sp',col);clip.classList.remove('fold');clip.style.width=word.offsetWidth+'px'}
+  function fold(){clip.classList.add('fold');clip.style.width='0px'}
   var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  setTimeout(close,calm?1200:2200);
+  if(calm){dot.classList.add('on');open(NAME,BRAND);sub.classList.add('on');later(close,1400);return}
+  var t=60;later(function(){dot.classList.add('on')},t);t+=320;
+  STEPS.forEach(function(st){later(function(){open(st[0],st[1])},t);t+=540;later(fold,t);t+=240});
+  later(function(){open(NAME,BRAND)},t);t+=260;later(function(){sub.classList.add('on')},t);t+=650;later(close,t);
+  // 글꼴이 늦게 오면 낱말 폭이 달라지므로 열려 있는 낱말의 폭을 다시 잰다
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!gone&&clip.style.width!=='0px'&&word.textContent)clip.style.width=word.offsetWidth+'px'});
 })();
 </script>
 
@@ -1374,9 +1372,9 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     return fetch(u+'?t='+Date.now(),{cache:'no-store',signal:c?c.signal:undefined})
       .then(function(r){clearTimeout(t);return r.ok?r.json():null}).catch(function(){clearTimeout(t);return null});
   }
-  // 시작 화면(#splash)이 떠 있으면 그것이 사라진 뒤에 다시 연다(최대 4초). 시작 화면이 중간에 끊기지 않게 한다.
+  // 시작 화면(#splash)이 떠 있으면 그것이 사라진 뒤에 다시 연다(최대 6초). 시작 화면이 중간에 끊기지 않게 한다.
   function reloadAfterSplash(){var t0=Date.now();(function w(){
-    if(document.getElementById('splash')&&Date.now()-t0<4000)return setTimeout(w,150);location.reload()})()}
+    if(document.getElementById('splash')&&Date.now()-t0<6000)return setTimeout(w,150);location.reload()})()}
   function check(){
     var now=Date.now();if(busy||now-lastTry<10*60e3)return;lastTry=now;busy=true;
     Promise.all(URLS.map(get)).then(function(rs){
