@@ -1312,7 +1312,9 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
 </style>
 <script id="sp-js">
 (function(){
-  try{if(sessionStorage.getItem('sinyang.splash'))return;sessionStorage.setItem('sinyang.splash','1')}catch(e){}
+  // 열거나 새로 고칠 때마다 보여 준다. 새 자료를 받고 화면을 저절로 다시 열 때만, 다시 열기 직전에
+  // sessionStorage 'sinyang.skipSplash'를 '1'로 두면 그 한 번은 건너뛴다(live-update.js가 쓴다).
+  try{if(sessionStorage.getItem('sinyang.skipSplash')){sessionStorage.removeItem('sinyang.skipSplash');return}}catch(e){}
   if(!document.body||document.getElementById('splash'))return;
   var NAME='신양愛소리',ROWS=[['파도','#3B82F6'],['바람','#2563EB'],['뱃길','#1E3A8A'],[NAME,'#1D4FD7']];
   var s=document.createElement('div');s.id='splash';s.setAttribute('role','img');s.setAttribute('aria-label','파도, 바람, 뱃길. '+NAME+', 추자도 신양2리의 바다 소리와 뱃길');
@@ -1377,7 +1379,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
   }
   // 시작 화면(#splash)이 떠 있으면 그것이 사라진 뒤에 다시 연다(최대 6초). 시작 화면이 중간에 끊기지 않게 한다.
   function reloadAfterSplash(){var t0=Date.now();(function w(){
-    if(document.getElementById('splash')&&Date.now()-t0<6000)return setTimeout(w,150);location.reload()})()}
+    if(document.getElementById('splash')&&Date.now()-t0<6000)return setTimeout(w,150);try{sessionStorage.setItem('sinyang.skipSplash','1')}catch(e){};location.reload()})()}
   function check(){
     var now=Date.now();if(busy||now-lastTry<10*60e3)return;lastTry=now;busy=true;
     Promise.all(URLS.map(get)).then(function(rs){

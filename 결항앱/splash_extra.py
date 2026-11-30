@@ -2,7 +2,8 @@
 # 흰 배경 + 파란 글자. 파란 점이 "파도", "바람", "뱃길"을 한 줄씩 밀어 내고, 낱말은 사라지지 않고 남는다.
 # 마지막 줄에 "신양愛소리"가 나오고 점이 그 끝에 머문다. (2026-12-01 도양님: 낱말 유지, 1.3배 빠르게)
 # 스크립트가 요소를 만들어 붙이므로, 스크립트가 돌지 않으면 스플래시도 없다(화면을 가린 채 멈추지 않는다).
-# 한 번 연 동안(sessionStorage)에는 한 번만 보이고, 누르면 바로 닫힌다. 전체 약 2.8초.
+# 열거나 새로 고칠 때마다 보인다(2026-12-01 도양님 "아예 안 뜬다": 한 번만 보이게 한 것이 원인이라 바꿈).
+# 자료 갱신으로 저절로 다시 열릴 때만 건너뛴다(sinyang.skipSplash). 누르면 바로 닫힌다. 전체 약 2.6초.
 CSS='''
 /* Splash: a dot writes three words of the island, line by line, then the app name. The words stay. */
 #splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -20,7 +21,9 @@ CSS='''
 '''
 JS='''
 (function(){
-  try{if(sessionStorage.getItem('sinyang.splash'))return;sessionStorage.setItem('sinyang.splash','1')}catch(e){}
+  // 열거나 새로 고칠 때마다 보여 준다. 새 자료를 받고 화면을 저절로 다시 열 때만, 다시 열기 직전에
+  // sessionStorage 'sinyang.skipSplash'를 '1'로 두면 그 한 번은 건너뛴다(live-update.js가 쓴다).
+  try{if(sessionStorage.getItem('sinyang.skipSplash')){sessionStorage.removeItem('sinyang.skipSplash');return}}catch(e){}
   if(!document.body||document.getElementById('splash'))return;
   var NAME='신양愛소리',ROWS=[['파도','#3B82F6'],['바람','#2563EB'],['뱃길','#1E3A8A'],[NAME,'#1D4FD7']];
   var s=document.createElement('div');s.id='splash';s.setAttribute('role','img');s.setAttribute('aria-label','파도, 바람, 뱃길. '+NAME+', 추자도 신양2리의 바다 소리와 뱃길');
