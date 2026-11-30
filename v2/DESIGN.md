@@ -15,40 +15,40 @@ colors:
   amber: "#8F5200"
   amber-tint: "#FFF4DD"
   sea: "#E4ECFF"
-  shore: "#8FA8E6"
-  road: "#D3DAE8"
+  shore: "#5B7DD6"
+  road: "#8792AB"
 typography:
   answer:
-    fontFamily: "Gothic A1, Apple SD Gothic Neo, Noto Sans KR, sans-serif"
+    fontFamily: "NanumSquareRound, Apple SD Gothic Neo, Noto Sans KR, sans-serif"
     fontSize: "30px"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "-0.04em"
   title:
-    fontFamily: "Gothic A1, sans-serif"
-    fontSize: "22px"
-    fontWeight: 800
+    fontFamily: "NanumSquareRound, sans-serif"
+    fontSize: "23px"
+    fontWeight: 700
     lineHeight: 1.3
     letterSpacing: "-0.03em"
   lead:
-    fontFamily: "Gothic A1, sans-serif"
-    fontSize: "18px"
+    fontFamily: "NanumSquareRound, sans-serif"
+    fontSize: "19px"
     fontWeight: 700
     lineHeight: 1.35
   body:
-    fontFamily: "Gothic A1, sans-serif"
-    fontSize: "16px"
+    fontFamily: "NanumSquareRound, sans-serif"
+    fontSize: "17px"
     fontWeight: 400
     lineHeight: 1.6
     letterSpacing: "-0.01em"
   small:
-    fontFamily: "Gothic A1, sans-serif"
-    fontSize: "14.5px"
+    fontFamily: "NanumSquareRound, sans-serif"
+    fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.5
   caption:
-    fontFamily: "Gothic A1, sans-serif"
-    fontSize: "13px"
+    fontFamily: "NanumSquareRound, sans-serif"
+    fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.6
 rounded:
@@ -79,7 +79,7 @@ components:
     backgroundColor: "{colors.blue}"
     textColor: "{colors.bg}"
     rounded: "{rounded.pill}"
-    height: "40px"
+    height: "46px"
   pill-sailing:
     backgroundColor: "{colors.blue}"
     textColor: "{colors.bg}"
@@ -115,22 +115,22 @@ components:
 - **ink `#0E1A33`**(본문), **ink-2 `#3D4A66`**(보조 문장), **muted `#5F6B85`**(출처·단위). 모두 남색 기운이 도는 회색이다.
 
 ### 뜻이 있는 색
-- **red `#C8281E`**: 결항, 통제, 해상 특보에만.
-- **amber `#8F5200`**: 주의(확률 15~40%), 지난 자료 안내에만.
+- **red `#C8281E`**: 결항이라는 사실과 해상 특보에만. 확률 숫자에는 쓰지 않는다.
+- **amber `#8F5200`**: 주의(결항 확률 15% 이상, 거친 바다, 일부 운항)와 지난 자료 안내에만.
 
 ### Named Rules
 - **빨강은 결항뿐.** 강조하고 싶다고 빨강을 쓰지 않는다.
-- **색 혼자 말하지 않는다.** 상태에는 늘 글자("운항", "통제", "휴항")가 붙는다.
+- **색 혼자 말하지 않는다.** 상태에는 늘 글자("운항", "결항", "휴항")가 붙는다.
 
 ## Typography
 
-Gothic A1 한 벌만 쓴다(400·500·600·700·800). 愛 한 글자는 내장한 `Sinyang Hanja`가 맡는다. 숫자는 `tabular-nums`로 자리 폭을 맞춘다.
+나눔스퀘어라운드 한 벌만 쓴다(Regular 400, Bold 700). 둥근 획이 부드러운 인상을 준다. 글꼴 파일은 `fonts/`에 있고 화면 파일 안에 담겨 인터넷 없이도 같은 글꼴로 보인다(SIL OFL 1.1). 愛 한 글자는 내장한 `Sinyang Hanja`가 맡는다. 숫자는 `tabular-nums`로 자리 폭을 맞춘다.
 
 ### Hierarchy
-- **answer 30/800**: 화면마다 하나, 답이 되는 문장.
-- **title 22/800**: 화면 이름.
-- **lead 18/700**: 묶음 제목, 항목 이름.
-- **body 16**, **small 14.5**, **caption 13**. 13px보다 작은 글자는 탭 이름(12.5px)뿐이다.
+- **answer 30/굵게**: 화면마다 하나, 답이 되는 문장.
+- **title 23/굵게**: 화면 이름.
+- **lead 19/굵게**: 묶음 제목, 항목 이름.
+- **body 17**, **small 16**, **caption 15**(출처, 꼬리표, 탭 이름). 15px보다 작은 글자는 사진 위 번호(13px)뿐이다. 크기는 모두 rem으로 적는다.
 
 ### Named Rules
 - **문장이 숫자보다 크다.** 확률 숫자는 판정 문장 아래에 근거로 둔다.
@@ -141,34 +141,37 @@ Gothic A1 한 벌만 쓴다(400·500·600·700·800). 愛 한 글자는 내장�
 
 ## Elevation & Depth
 
-그림자는 지도 위에 뜬 "내 위치" 단추 하나에만 쓴다(`0 2px 10px rgba(14,26,51,.16)`). 나머지는 평평하다.
+그림자는 화면 위에 떠 있는 것(소리 끄기 단추와 알림 한 줄)에만 쓴다(`--float`). 지도 단추는 지도 아래에 테두리로 둔다. 나머지는 평평하다.
 
 ## Shapes
 
-면·사진·지도는 14px, 단추·꼬리표·고르는 띠는 알약 모양. 지도 표시점은 원이고, 추정 위치는 점선 테두리다.
+면·사진·지도는 14px, 단추·꼬리표·고르는 띠는 알약 모양. 지도 표시점은 원이고, 추정 위치는 점선 테두리다. 가까이 붙은 표시점은 화면에서만 조금 벌려 그리고, "전체" 범위에서는 번호 없는 점으로 줄인다.
 
 ## Components
 
 ### Buttons
-`.btn`(파랑 채움), `.btn.line`(파랑 테두리), `.link`(글자만). 높이 46px, 글자 16px/700. 이름은 일어나는 일을 그대로 쓴다("카카오맵 길찾기", "지도에서 보기").
+`.btn`(파랑 채움), `.btn.line`(파랑 테두리), `.link`(글자만). 높이 46px, 글자 17px/700. 이름은 일어나는 일을 그대로 쓴다("카카오맵 길찾기", "지도에서 보기").
 
 ### 고르는 띠 `.seg`
-옅은 파랑 바탕의 알약 안에서 고른 것만 파랑으로 채운다. 지도 범위 4개, 배 2척.
+옅은 파랑 바탕의 알약 안에서 고른 것만 파랑으로 채운다. 지도 범위 4개, 배 2척, 관광지 지역 4개. 높이 46px.
 
 ### 꼬리표 `.pill`
-운항(파랑 채움), 운항 중(옅은 파랑), 일부 운항(호박색), 통제(빨강 채움), 휴항·출항 전(회색 글자).
+운항·운항 중(파랑 채움), 출항 전(옅은 파랑), 일부 운항(호박색), 결항(빨강 채움), 휴항·운항 마침·시각 지남(회색 글자). 지난 날 자료에는 실시간 꼬리표를 달지 않는다.
 
 ### 줄 목록 `.rows`
 위아래 가는 선으로만 나눈다. 왼쪽에 이름과 설명, 오른쪽 끝에 상태나 숫자.
 
 ### 판정 칸 `.verdict`
-뱃길 화면에 하나. 옅은 파랑 면에 판정 문장, 확률 막대, 근거, 조언 순서. 결항이면 옅은 빨강, 거친 바다면 옅은 호박색.
+뱃길 화면에 하나. 옅은 파랑 면에 판정 문장, 확률 막대, 근거, 조언 순서. 결항이면 옅은 빨강, 거친 바다면 옅은 호박색. 바로 아래에 선사 전화와 홈페이지 단추가 온다.
 
 ### 물결 `.wave`
 홈에 한 줄. 파고가 높을수록 크게, 바람이 셀수록 촘촘하고 빠르게 흐른다. 움직임 줄이기 설정이면 멈춘다.
 
 ### Navigation
-아래 탭 4개. 고른 탭은 파랑과 굵은 글자. 상세 화면은 위 왼쪽 "‹ 관광지"로 돌아간다.
+아래 탭 4개. 고른 탭은 파랑과 굵은 글자. 상세 화면은 위 왼쪽 "‹ 관광지"로 돌아가고, 보던 자리로 돌아온다. 화면이 바뀌면 제목으로 초점이 옮겨 가고 문서 제목도 바뀐다.
+
+### 알림 한 줄 `#toast`
+"새로 받기"를 눌렀을 때 결과를 탭 위에 한 줄로 알린다. 4초 뒤 사라진다.
 
 ## Do's and Don'ts
 

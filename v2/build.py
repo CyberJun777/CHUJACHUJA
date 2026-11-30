@@ -2,7 +2,7 @@
 # 신양愛소리 v2 빌드: src/(화면) + ../결항앱/(자료) → 파일 하나.
 #   python3 build.py          → dist/artifact.html(게시용 조각), ../v2/신양애소리_v2.html(혼자 열리는 파일)
 #   python3 build.py --apk    → 위에 더해 android/assets/index.html(글꼴 내장, APK용)
-import base64, json, os, re, sys, subprocess, hashlib
+import base64, io, json, os, re, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); SRC=os.path.join(HERE,'src'); V1=os.path.join(HERE,'..','결항앱')
 sys.path.insert(0,V1); sys.path.insert(0,HERE)
 import places_extra, nav_extra, content
@@ -23,14 +23,45 @@ M=json.load(open(os.path.join(V1,'map.json'),encoding='utf-8'))
 assert len(M['pois'])==21
 for p in M['pois']:
     if p['n'] in content.SHORT: p['d']=content.SHORT[p['n']]
+# 추정 위치가 바다 위에 찍혔으면 가장 가까운 해안선으로 옮긴다(여전히 추정, 점선).
+def _polys(d): return [list(zip(n[0::2],n[1::2])) for n in ([float(v) for v in re.findall(r'-?\d+\.?\d*',t)] for t in d.split('M') if t.strip())]
+def _inside(P,x,y):
+    c=False
+    for i in range(len(P)):
+        (x1,y1),(x2,y2)=P[i],P[i-1]
+        if (y1>y)!=(y2>y) and x<(x2-x1)*(y-y1)/(y2-y1)+x1: c=not c
+    return c
+_L=_polys(M['land'])
+for p in M['pois']:
+    if not p.get('approx') or any(_inside(P,p['x'],p['y']) for P in _L): continue
+    best=(1e9,None)
+    for P in _L:
+        for i in range(len(P)):
+            (x1,y1),(x2,y2)=P[i-1],P[i]; dx,dy=x2-x1,y2-y1; t=max(0,min(1,((p['x']-x1)*dx+(p['y']-y1)*dy)/((dx*dx+dy*dy) or 1)))
+            q=(x1+t*dx,y1+t*dy); d=((q[0]-p['x'])**2+(q[1]-p['y'])**2)**.5
+            if d<best[0]: best=(d,q)
+    print('해안선으로 옮김:',p['n'],round(best[0],1)); p['x'],p['y']=round(best[1][0],1),round(best[1][1],1)
 # 장소 설명과 사진
-def img(k): return 'data:image/jpeg;base64,'+base64.b64encode(open(os.path.join(V1,'photos',k+'.jpg'),'rb').read()).decode()
+def img(k):  # 80KB가 넘는 사진은 가로 800px, 품질 72로 다시 눌러 담는다(원본 파일은 그대로)
+    raw=open(os.path.join(V1,'photos',k+'.jpg'),'rb').read()
+    if len(raw)>80_000:
+        from PIL import Image; import io
+        im=Image.open(io.BytesIO(raw)).convert('RGB')
+        if im.width>800: im=im.resize((800,round(im.height*800/im.width)),Image.LANCZOS)
+        o=io.BytesIO(); im.save(o,'JPEG',quality=72,optimize=True,progressive=True)
+        if o.tell()<len(raw): raw=o.getvalue()
+    return 'data:image/jpeg;base64,'+base64.b64encode(raw).decode()
+def thumb(k):  # 목록에 쓰는 작은 사진(168px 정사각형)
+    from PIL import Image
+    im=Image.open(os.path.join(V1,'photos',k+'.jpg')).convert('RGB'); w,h=im.size; m=min(w,h)
+    im=im.crop(((w-m)//2,(h-m)//2,(w-m)//2+m,(h-m)//2+m)).resize((168,168),Image.LANCZOS); b=io.BytesIO(); im.save(b,'JPEG',quality=78,optimize=True)
+    return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
 P={}
 for n,e in places_extra.PLACES.items():
     o={k:v for k,v in e.items() if k!='ph'}
     if n in content.TEXT: o['t']=content.TEXT[n]
     if n in content.SND: o['snd']=content.SND[n]
-    if e.get('ph'): o['ph']=[{'s':img(k),'a':a} for k,a in e['ph']]
+    if e.get('ph'): o['ph']=[{'s':img(k),'a':a} for k,a in e['ph']]; o['th']=thumb(e['ph'][0][0])
     P[n]=o
 assert set(P)>=set(p['n'] for p in M['pois'])
 G=nav_extra.graph()
@@ -41,38 +72,28 @@ for k,v in (('D',D),('M',M),('P',P),('G',G),('GEO',GEO)):
     a='/*%s*/null'%k; assert js.count(a)==1,k; js=js.replace(a,J(v))
 hanja=re.search(r'@font-face\{font-family:\'Sinyang Hanja\'.*?\}',rd(V1,'hanja_font.css'),re.S).group(0)
 css=hanja+'\n'+rd(SRC,'tokens.css')+rd(SRC,'app.css')
-FONT='https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700;800&display=swap'
+# 글꼴: 나눔스퀘어라운드 두 굵기(fonts/)를 파일 안에 담는다. 인터넷이 없어도 같은 글꼴로 보인다.
+FONTS=(('R',400),('B',700))
+def faces(src): return ''.join("@font-face{font-family:'NanumSquareRound';font-style:normal;font-weight:%d;font-display:swap;src:url(%s) format('woff2')}\n"%(w,src(k)) for k,w in FONTS)
+def b64(k): return 'data:font/woff2;base64,'+base64.b64encode(open(os.path.join(HERE,'fonts','NanumSquareRound%s.woff2'%k),'rb').read()).decode()
 body=rd(SRC,'body.html')
-def page(fontcss):
-    return ('<title>신양愛소리 v2</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'+fontcss+
-            '<style>\n'+css+'</style>\n'+body+'\n<script>\n'+js+'</script>\n')
-LINK='<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="%s">\n'%FONT
-HEAD='<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#ffffff">\n<style>html,body{height:100%}</style>\n</head>\n<body>\n'
+TITLE='<title>신양愛소리 · 추자도 신양2리</title>\n'
+META='<meta name="claude:viewport-fit-sides" content="cover">\n'
+def style(fontcss): return '<style>\n'+fontcss+css+'</style>\n'
+BODY=body+'\n<script>\n'+js+'</script>\n'
+def full(fontcss):  # 혼자 열리는 파일: 제목·글꼴·모양은 head에
+    return ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#ffffff">\n'
+            +TITLE+'<style>html,body{height:100%}</style>\n'+style(fontcss)+'</head>\n<body>\n'+BODY+'</body>\n</html>\n')
 os.makedirs(os.path.join(HERE,'dist'),exist_ok=True)
-frag=page(LINK)
+frag=TITLE+META+style(faces(b64))+BODY   # 게시용 조각(게시할 때 바깥 틀이 씌워진다)
 open(os.path.join(HERE,'dist','artifact.html'),'w',encoding='utf-8').write(frag)
-open(os.path.join(HERE,'신양애소리_v2.html'),'w',encoding='utf-8').write(HEAD+frag+'</body>\n</html>\n')
+open(os.path.join(HERE,'신양애소리_v2.html'),'w',encoding='utf-8').write(full(faces(b64)))
 print('artifact.html',len(frag)//1024,'KB · 자료',D['live']['fetched'])
 
 if '--apk' in sys.argv:
-    # 글꼴을 APK 안에 담는다: 화면에 실제로 나오는 글자가 든 조각만 받는다.
+    # APK에는 글꼴을 파일로 따로 넣는다(assets/fonts/).
+    import shutil
     A=os.path.join(HERE,'android','assets'); os.makedirs(os.path.join(A,'fonts'),exist_ok=True)
-    chars=set(map(ord,frag)); UA='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36'
-    def inrange(rng):
-        for part in rng.split(','):
-            part=part.strip()[2:]
-            if '-' in part: a,b=part.split('-'); a,b=int(a,16),int(b,16)
-            elif '?' in part: a=int(part.replace('?','0'),16); b=int(part.replace('?','F'),16)
-            else: a=b=int(part,16)
-            if any(a<=c<=b for c in chars): return True
-        return False
-    fc=subprocess.run(['curl','-fsS','-m','60','-A',UA,FONT],capture_output=True,text=True,check=True).stdout
-    out=[];n=0
-    for blk in re.findall(r'@font-face\s*\{[^}]+\}',fc):
-        m=re.search(r'unicode-range:\s*([^;]+);',blk)
-        if m and not inrange(m.group(1)): continue
-        u=re.search(r'url\((https://[^)]+)\)',blk).group(1); fn=hashlib.md5(u.encode()).hexdigest()[:12]+'.woff2'; fp=os.path.join(A,'fonts',fn)
-        if not os.path.exists(fp): subprocess.run(['curl','-fsS','-m','60','-o',fp,u],check=True)
-        out.append(blk.replace(u,'fonts/'+fn)); n+=1
-    open(os.path.join(A,'index.html'),'w',encoding='utf-8').write(HEAD+page('<style>\n'+'\n'.join(out)+'\n</style>\n')+'</body>\n</html>\n')
-    print('android/assets/index.html · 글꼴',n,'개')
+    for k,_ in FONTS: shutil.copy(os.path.join(HERE,'fonts','NanumSquareRound%s.woff2'%k),os.path.join(A,'fonts'))
+    open(os.path.join(A,'index.html'),'w',encoding='utf-8').write(full(faces(lambda k:'fonts/NanumSquareRound%s.woff2'%k)))
+    print('android/assets/index.html · 글꼴',len(FONTS),'개')

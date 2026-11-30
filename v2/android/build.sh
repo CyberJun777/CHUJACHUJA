@@ -11,7 +11,7 @@ rm -rf out assets && mkdir -p out/cls out/dex
 python3 ../build.py --apk
 $AAPT2 compile --dir res -o out/res.zip
 $AAPT2 link -o out/base.apk -I $JAR --manifest AndroidManifest.xml -A assets --rename-manifest-package kr.sinyang.sori.v2 \
-  --min-sdk-version 24 --target-sdk-version 34 --version-code 20 --version-name 2.0 out/res.zip
+  --min-sdk-version 24 --target-sdk-version 34 --version-code 25 --version-name 2.1.4 out/res.zip
 javac -nowarn --release 8 -cp $JAR -d out/cls $(find src -name '*.java') 2>&1 | grep -v "warning\|JAVA_TOOL" || true
 java -cp tools/dx.jar com.android.dx.command.Main --dex --min-sdk-version=24 --output=out/dex/classes.dex out/cls 2>&1 | grep -v JAVA_TOOL || true
 (cd out/dex && zip -q ../base.apk classes.dex)

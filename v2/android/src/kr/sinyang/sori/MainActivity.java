@@ -26,11 +26,20 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setTextZoom(100);
+        // 글자 크기는 휴대폰 설정을 따른다(화면은 200%까지 맞춰 두었다).
         // 앱 밖의 웹 주소(비짓제주 등)는 휴대폰 브라우저로 연다. 앱 화면은 그대로 남는다.
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                // 선사 전화 단추: 전화 앱의 번호 누르는 화면을 연다(바로 걸지 않는다).
+                if (url.startsWith("tel:")) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse(url)));
+                    } catch (Exception e) {
+                        // 전화 앱이 없는 기기에서는 아무 일도 하지 않는다.
+                    }
+                    return true;
+                }
                 if (url.startsWith("http://") || url.startsWith("https://")) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
