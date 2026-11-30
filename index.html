@@ -1296,41 +1296,44 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
 ::selection{background:var(--sea-soft);color:var(--ink)}
 </style>
 <style id="sp-css">
-/* Splash: one dot, words that push it aside and fold back into it, then the app name. */
-#splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;--sp:#1D4FD7}
-#splash .sp-row{display:flex;align-items:center;justify-content:center;height:1.3em;font-size:clamp(38px,12vw,56px);font-weight:800;letter-spacing:-.04em;line-height:1.3;color:var(--sp);transition:color .2s linear}
-#splash .sp-clip{display:block;overflow:hidden;width:0;white-space:nowrap;transition:width .32s cubic-bezier(.16,1,.3,1)}
-#splash .sp-clip.fold{transition:width .22s cubic-bezier(.7,0,.84,0)}
+/* Splash: a dot writes three words of the island, line by line, then the app name. The words stay. */
+#splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#splash .sp-stack{display:flex;flex-direction:column;align-items:flex-start;font-size:clamp(36px,11.5vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.28}
+#splash .sp-row{display:flex;align-items:center;height:1.28em;color:var(--c)}
+#splash .sp-clip{display:block;overflow:hidden;width:0;white-space:nowrap;transition:width .25s cubic-bezier(.16,1,.3,1)}
 #splash .sp-word{display:inline-block;padding-right:.16em}
-#splash .sp-dot{flex:none;width:.6em;height:.6em;border-radius:50%;background:var(--sp);transition:background-color .2s linear,transform .3s cubic-bezier(.16,1,.3,1);transform:scale(0)}
+#splash .sp-dot{flex:none;width:.6em;height:.6em;border-radius:50%;background:var(--c);transform:scale(0);transition:transform .23s cubic-bezier(.16,1,.3,1)}
 #splash .sp-dot.on{transform:scale(1)}
-#splash .sp-sub{margin:16px 0 0;padding:0 28px;text-align:center;color:#33415c;font-size:16px;font-weight:500;letter-spacing:-.01em;line-height:1.5;word-break:keep-all;opacity:0;transform:translateY(6px);transition:opacity .4s cubic-bezier(.16,1,.3,1),transform .4s cubic-bezier(.16,1,.3,1)}
+#splash .sp-sub{margin:.5em 0 0;color:#33415c;font-size:16px;font-weight:500;letter-spacing:-.01em;line-height:1.5;white-space:nowrap;opacity:0;transform:translateY(6px);transition:opacity .3s cubic-bezier(.16,1,.3,1),transform .3s cubic-bezier(.16,1,.3,1)}
 #splash .sp-sub.on{opacity:1;transform:none}
-#splash.out{opacity:0;transition:opacity .4s cubic-bezier(.16,1,.3,1);pointer-events:none}
+#splash.out{opacity:0;transition:opacity .3s cubic-bezier(.16,1,.3,1);pointer-events:none}
+@media (max-width:339px){#splash .sp-sub{font-size:14px}}
 @media (prefers-reduced-motion:reduce){#splash *,#splash.out{transition:none!important}}
 </style>
 <script id="sp-js">
 (function(){
   try{if(sessionStorage.getItem('sinyang.splash'))return;sessionStorage.setItem('sinyang.splash','1')}catch(e){}
   if(!document.body||document.getElementById('splash'))return;
-  var NAME='신양愛소리',STEPS=[['파도','#1D4FD7'],['바람','#3B82F6'],['뱃길','#1E3A8A']],BRAND='#1D4FD7';
-  var s=document.createElement('div');s.id='splash';s.setAttribute('role','img');s.setAttribute('aria-label',NAME+', 추자도 신양2리의 바다 소리와 뱃길');
-  s.innerHTML='<div class="sp-row" aria-hidden="true"><span class="sp-clip"><span class="sp-word"></span></span><span class="sp-dot"></span></div><p class="sp-sub" aria-hidden="true">추자도 신양2리의 바다 소리와 뱃길</p>';
+  var NAME='신양愛소리',ROWS=[['파도','#3B82F6'],['바람','#2563EB'],['뱃길','#1E3A8A'],[NAME,'#1D4FD7']];
+  var s=document.createElement('div');s.id='splash';s.setAttribute('role','img');s.setAttribute('aria-label','파도, 바람, 뱃길. '+NAME+', 추자도 신양2리의 바다 소리와 뱃길');
+  s.innerHTML='<div class="sp-stack" aria-hidden="true">'+ROWS.map(function(r){return '<div class="sp-row" style="--c:'+r[1]+'"><span class="sp-clip"><span class="sp-word">'+r[0]+'</span></span></div>'}).join('')+'<p class="sp-sub">추자도 신양2리의 바다 소리와 뱃길</p></div>';
   document.body.appendChild(s);
-  var clip=s.querySelector('.sp-clip'),word=s.querySelector('.sp-word'),dot=s.querySelector('.sp-dot'),sub=s.querySelector('.sp-sub');
-  var gone=false,timers=[];
+  var stack=s.querySelector('.sp-stack'),rows=[].slice.call(s.querySelectorAll('.sp-row')),sub=s.querySelector('.sp-sub');
+  var dot=document.createElement('span');dot.className='sp-dot';rows[0].appendChild(dot);
+  var opened=[],gone=false,timers=[];
+  // 낱말이 열리는 동안 덩어리가 좌우로 흔들리지 않게, 가장 긴 줄 폭으로 미리 잡아 둔다
+  function size(){var w=0;rows.forEach(function(r){w=Math.max(w,r.querySelector('.sp-word').offsetWidth)});stack.style.width=Math.ceil(Math.max(w+dot.offsetWidth,sub.offsetWidth))+'px';
+    opened.forEach(function(i){rows[i].querySelector('.sp-clip').style.width=rows[i].querySelector('.sp-word').offsetWidth+'px'})}
   function later(f,ms){timers.push(setTimeout(function(){if(!gone)f()},ms))}
-  function close(){if(gone)return;gone=true;timers.forEach(clearTimeout);s.classList.add('out');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},420)}
-  s.addEventListener('click',close);
-  function open(txt,col){word.textContent=txt;s.style.setProperty('--sp',col);clip.classList.remove('fold');clip.style.width=word.offsetWidth+'px'}
-  function fold(){clip.classList.add('fold');clip.style.width='0px'}
+  function close(){if(gone)return;gone=true;timers.forEach(clearTimeout);s.classList.add('out');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},320)}
+  function open(i){rows[i].appendChild(dot);opened.push(i);var c=rows[i].querySelector('.sp-clip');c.offsetWidth;c.style.width=rows[i].querySelector('.sp-word').offsetWidth+'px'}
+  s.addEventListener('click',close);size();
   var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(calm){dot.classList.add('on');open(NAME,BRAND);sub.classList.add('on');later(close,1400);return}
-  var t=60;later(function(){dot.classList.add('on')},t);t+=320;
-  STEPS.forEach(function(st){later(function(){open(st[0],st[1])},t);t+=540;later(fold,t);t+=240});
-  later(function(){open(NAME,BRAND)},t);t+=260;later(function(){sub.classList.add('on')},t);t+=650;later(close,t);
-  // 글꼴이 늦게 오면 낱말 폭이 달라지므로 열려 있는 낱말의 폭을 다시 잰다
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!gone&&clip.style.width!=='0px'&&word.textContent)clip.style.width=word.offsetWidth+'px'});
+  if(calm){dot.classList.add('on');rows.forEach(function(_,i){open(i)});sub.classList.add('on');later(close,1400);return}
+  var t=50;later(function(){dot.classList.add('on')},t);t+=250;
+  rows.forEach(function(_,i){later(function(){open(i)},t);t+=i<rows.length-1?420:220});
+  later(function(){sub.classList.add('on')},t);t+=800;later(close,t);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!gone)size()});
 })();
 </script>
 
