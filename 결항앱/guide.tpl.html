@@ -87,7 +87,11 @@ button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
 .label{font-size:19px;font-weight:700}
 .basis{font-size:13.5px;color:var(--muted);max-width:34ch;text-wrap:balance}
 .basis b{color:var(--ink);font-family:var(--mono)}
-.verdict.closed .gauge{display:none}
+.verdict.closed .gauge,.verdict.sailing .gauge,.verdict.nodata .gauge{display:none}
+.verdict.nodata .label{font-size:24px}
+.verdict.sailing .label{font-size:30px;letter-spacing:-.01em}
+.verdict.sailing.rough .advice{background:var(--warn-soft)}
+.shipnow li>div{min-width:0}.shipnow .why{overflow-wrap:anywhere}
 .verdict.closed .label{font-size:30px;letter-spacing:-.01em}
 .verdict.closed .advice{background:var(--bad);color:var(--surface);font-weight:600}
 .advice{background:var(--sea-soft);border-radius:12px;padding:11px 14px;font-size:13.5px;text-align:left;width:100%}
@@ -672,6 +676,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     <svg class="wave" id="heroWave" viewBox="0 0 800 70" preserveAspectRatio="none" aria-hidden="true"></svg>
   </div>
   <div class="home-intro"><span class="section-kicker">추자도 신양2리</span><h2>바다의 소리를 따라<br>신양의 이야기를 만나보세요</h2><p>아래 메뉴에서 사운드스케이프, 운항·기상, 관광지와 이용 안내를 선택할 수 있습니다.</p></div>
+  <section class="home-now" id="homeNow" aria-live="polite"></section>
   <div class="home-data" aria-hidden="true"><button class="door" id="door-map" tabindex="-1"><span class="pic" id="pic-map"></span><span class="body"><strong>사운드스케이프 맵</strong><p id="door-map-p"></p><span class="go">지도 열기</span></span></button><button class="door" id="door-ferry" tabindex="-1"><span class="body pad"><strong>운항 정보</strong><p>오늘 배가 뜰 확률과 앞으로 사흘의 결항 예보</p><span id="boatRows"></span><span class="heads" id="heads"></span><span class="go">운항 정보 보기</span></span></button></div>
   <div class="hint home-source">지도 © OpenStreetMap contributors. 운항 정보는 한국해양교통안전공단·기상청 자료로 계산합니다.</div>
  </div>
@@ -688,6 +693,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
   <div class="map" id="map-full"></div>
   <div class="lg"><span style="--c:var(--c1)">항구</span><span style="--c:var(--c2)">전망·등대</span><span style="--c:var(--c3)">산</span><span style="--c:var(--c4)">해변</span><span style="--c:var(--c5)">유적</span><span style="--c:var(--trail)">탐방로</span></div>
   <section><div class="pick" id="pick"></div>
+    <button type="button" class="tolist" id="toList" hidden>‹ 관광지 목록으로</button>
     <div class="sub" id="seaLine"></div>
     <button class="cta" id="listen" aria-pressed="false">파도 소리 듣기</button></section>
   <section>
@@ -707,10 +713,8 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     <div class="sub" id="today"></div>
   </header>
 
-  <div class="notice"><b>실제 운항 기록으로 계산합니다.</b> 한국해양교통안전공단이 공개한 2022년 12월부터 2026년 5월까지의 여객선 운항 기록과, 같은 공단의 운항 스케줄·실시간 풍속 자료를 썼습니다. 여기에 기상청 추자도 해양기상부이의 과거 파고·풍속을 날짜별로 맞붙여 확률을 냅니다.</div>
-
   <section id="nowsec">
-    <h2>오늘 추자도 배가 다니나요?</h2>
+    <h2 id="nowhead">오늘 추자도 배가 다니나요?</h2>
     <ul class="shipnow" id="shipnow"></ul>
     <p class="hint" id="shipnownote"></p>
   </section>
@@ -794,6 +798,8 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     <div class="hint" id="accnote"></div>
   </section>
 
+  <div class="notice"><b>실제 운항 기록으로 계산합니다.</b> 한국해양교통안전공단이 공개한 2022년 12월부터 2026년 5월까지의 여객선 운항 기록과, 같은 공단의 운항 스케줄·실시간 풍속 자료를 썼습니다. 여기에 기상청 추자도 해양기상부이의 과거 파고·풍속을 날짜별로 맞붙여 확률을 냅니다.</div>
+
   <section>
     <h2>확률은 이렇게 계산합니다</h2>
     <ol class="how">
@@ -815,6 +821,29 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
   function seasonOf(m){return m===11||m<2?0:m<5?1:m<8?2:3}
   D.ships=D.ships.filter(function(s){return s.last>='2025'});
   var now=new Date(), state={ship:0,month:now.getMonth()};
+  // 받침에 따라 이/가를 고른다 (송림블루오션이, 산타모니카가)
+  function iga(w){var c=w.charCodeAt(w.length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이':'가')}
+  // 내장 자료가 오늘(한국 시각) 것이 아니면 "오늘"이라고 단정하지 않는다
+  function kday(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10).replace(/-/g,'')}
+  function isStale(){return String(D.live.date||'')!==kday()}
+  function dlabel(){var d=String(D.live.date||'');return d.length===8?(+d.slice(4,6))+'월 '+(+d.slice(6))+'일':'지난 자료'}
+  function ftime(){return String(D.live.fetched||'').slice(11)||'시각 미상'}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function shipState(s){
+    var r=(D.live.schedule||[]).filter(function(x){return x.ship===s.name}),n=r.length;
+    function c(k){return r.filter(function(x){return x.se===k}).length}
+    var ok=c('정상'),ct=c('통제'),of=c('비운'),why=[],day=isStale()?dlabel():'오늘';
+    r.forEach(function(x){if(x.why&&why.indexOf(x.why)<0)why.push(x.why)});
+    var cls,st,txt;
+    if(!n){cls='';st='편성 없음';txt=day+' 운항 스케줄에 이 배가 없습니다.'}
+    else if(ok===n){cls='ok';st='운항';txt=day+' '+n+'편 모두 정상 운항'}
+    else if(ct===n){cls='bad';st='전편 통제';txt=day+' '+n+'편 모두 통제'}
+    else if(of===n){cls='';st='휴항';txt=day+' '+n+'편 모두 운항하지 않음'}
+    else if(ok){cls='warn';st='일부 운항';txt=day+' '+n+'편 중 '+ok+'편 운항'+(ct?', '+ct+'편 통제':'')+(of?', '+of+'편 휴항':'')}
+    else{cls='bad';st='운항 안 함';txt=day+' '+n+'편 중 '+ct+'편 통제, '+of+'편 휴항'}
+    return {r:r,n:n,ok:ok,cls:cls,st:st,txt:txt,why:why}}
+  function shipRow(s){var a=shipState(s);
+    return '<li><div><b>'+esc(s.name)+'</b><span>'+esc(s.route)+'</span><span class="why">'+esc(a.txt)+(a.why.length?' · 사유: '+esc(a.why.join(', ')):'')+'</span></div><span class="pill '+a.cls+'">'+a.st+'</span></li>'}
   $('today').textContent=D.live.fetched.slice(5,10).replace('-','월 ')+'일 '+D.live.fetched.slice(11)+' 갱신';
 
   D.ships.forEach(function(s,i){var b=document.createElement('button');b.id='ship-'+i;
@@ -865,23 +894,15 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
       $('seabox').innerHTML=h+'</dl>';
       $('seanote').textContent=f?'기상청 제주도북부앞바다(추자도 포함) 해상예보 '+(+f.fc.slice(6,8))+'일 '+f.fc.slice(8,10)+'시 발표분의 '+(+f.ef.slice(6,8))+'일 '+(f.ef.slice(8,10)==='12'?'오후':'밤~오전')+' 예보와, 추자도 해양기상부이 관측값입니다.':'해상예보를 받지 못했습니다.';
     })();
-    $('shipnow').innerHTML=D.ships.map(function(s){
-      var r=L.schedule.filter(function(x){return x.ship===s.name}),n=r.length;
-      function c(k){return r.filter(function(x){return x.se===k}).length}
-      var ok=c('정상'),ct=c('통제'),of=c('비운'),why=[];
-      r.forEach(function(x){if(x.why&&why.indexOf(x.why)<0)why.push(x.why)});
-      var cls,st,txt;
-      if(!n){cls='';st='편성 없음';txt='오늘 운항 스케줄에 이 배가 없습니다.'}
-      else if(ok===n){cls='ok';st='운항';txt='오늘 '+n+'편 모두 정상 운항'}
-      else if(ct===n){cls='bad';st='전편 통제';txt='오늘 '+n+'편 모두 통제'}
-      else if(of===n){cls='';st='휴항';txt='오늘 '+n+'편 모두 운항하지 않음'}
-      else if(ok){cls='warn';st='일부 운항';txt='오늘 '+n+'편 중 '+ok+'편 운항'+(ct?', '+ct+'편 통제':'')+(of?', '+of+'편 휴항':'')}
-      else{cls='bad';st='운항 안 함';txt='오늘 '+n+'편 중 '+ct+'편 통제, '+of+'편 휴항'}
-      return '<li><div><b>'+s.name+'</b><span>'+s.route+'</span><span class="why">'+txt+(why.length?' · 사유: '+why.join(', '):'')+'</span></div><span class="pill '+cls+'">'+st+'</span></li>'}).join('');
-    $('shipnownote').textContent=L.schedule.length?'지금 추자도를 오가는 여객선은 이 두 척입니다. 한국해양교통안전공단 운항 스케줄, '+L.fetched.slice(11)+' 기준.':'오늘 운항 스케줄을 받지 못했습니다.';
+    var stale=isStale();
+    $('nowhead').textContent=stale?dlabel()+' 추자도 배 운항 (지난 자료)':'오늘 추자도 배가 다니나요?';
+    $('shipnow').innerHTML=D.ships.map(shipRow).join('');
+    $('shipnownote').textContent=!L.schedule.length?'운항 스케줄을 받지 못했습니다. 선사 공지로 운항 여부를 확인하세요.'
+      :stale?'오늘 자료가 아닙니다. '+dlabel()+' '+ftime()+'에 받은 한국해양교통안전공단 운항 스케줄입니다. 오늘 운항 여부는 선사 공지로 확인하세요.'
+      :'지금 추자도를 오가는 여객선은 이 두 척입니다. 한국해양교통안전공단 운항 스케줄, '+ftime()+' 기준.';
     $('livehead').textContent=(+L.date.slice(4,6))+'월 '+(+L.date.slice(6))+'일 실제 운항 상황';
     $('sched').innerHTML=L.schedule.length?L.schedule.map(function(s){
-      return '<li><time>'+s.t.slice(0,2)+':'+s.t.slice(2)+'</time><div>'+s.ship+' <em>'+s.frm+' → '+s.to+(s.why?' · '+s.why:'')+'</em></div>'+pill(s)+'</li>'}).join('')
+      return '<li><time>'+s.t.slice(0,2)+':'+s.t.slice(2)+'</time><div>'+esc(s.ship)+' <em>'+esc(s.frm)+' → '+esc(s.to)+(s.why?' · '+esc(s.why):'')+'</em></div>'+pill(s)+'</li>'}).join('')
       :'<li><div>오늘 편성 정보를 받지 못했습니다.</div></li>';
     var warn=L.stations.filter(function(s){return s.warn&&s.warn.indexOf('없음')<0});
     $('alert').className='alert'+(warn.length?' on':'');
@@ -911,7 +932,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
   function render(){
     var s=D.ships[state.ship], m=state.month, w=+$('wave').value, ws=+$('wind').value;
     var nb=near(s.pts,w,ws), n=nb.length, c=nb.filter(function(p){return p[2]}).length;
-    var basis='추자도 파고·풍속이 비슷했던 과거 <b>'+n+'</b>일 가운데 <b>'+c+'</b>일에 '+s.name+'가 통제됐습니다.';
+    var basis='추자도 파고·풍속이 비슷했던 과거 <b>'+n+'</b>일 가운데 <b>'+c+'</b>일에 '+iga(s.name)+' 통제됐습니다.';
     $('o-wave').textContent=w.toFixed(1)+' m';$('o-wind').textContent=ws.toFixed(1)+' m/s';
     PRE.forEach(function(q,i){$('pre-'+i).setAttribute('aria-pressed',String(+q[1]===w&&+q[2]===ws))});
     $('schead').textContent=s.name+' 운항일 '+s.pts.length.toLocaleString()+'일의 파고·풍속과 결과';
@@ -925,15 +946,42 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     $('advice').textContent=p<15?'예정대로 움직여도 좋습니다. 출발 전 선사 공지만 한 번 확인하세요.'
       :p<40?'돌아가는 배는 하루 여유를 두고, 숙소에 연박이 가능한지 미리 물어 두세요.'
       :'배가 뜨지 않을 가능성이 큽니다. 일정을 미루거나 다음 날 첫 배를 알아보세요.';
-    var L=D.live,r=L.schedule.filter(function(x){return x.ship===s.name}),rest=r.filter(function(x){return x.st!=='완료'}),V=document.querySelector('.verdict');
-    var shut=rest.length&&!rest.some(function(x){return x.se==='정상'});
-    V.classList.toggle('closed',!!shut);
+    // 오늘 실제 스케줄이 있으면 확률보다 사실을 먼저 보여 준다. 자료가 오늘 것이 아니면 단정하지 않는다.
+    var L=D.live,stale=isStale(),r=(L.schedule||[]).filter(function(x){return x.ship===s.name}),rest=r.filter(function(x){return x.st!=='완료'}),V=document.querySelector('.verdict');
+    var shut=!stale&&rest.length&&!rest.some(function(x){return x.se==='정상'});
+    var sail=!stale&&rest.length&&rest.every(function(x){return x.se==='정상'});
+    var done=!stale&&r.length&&!rest.length&&r.every(function(x){return x.se==='정상'});
+    V.classList.toggle('closed',!!shut);V.classList.toggle('sailing',!!(sail||done));V.classList.toggle('rough',!!(sail&&n&&p>=40));
+    var nob=!L.buoy;V.classList.toggle('nodata',nob&&!shut&&!sail&&!done);
+    var past=n&&!nob?' 지금과 파고·풍속이 비슷했던 과거 <b>'+n+'</b>일 가운데 <b>'+c+'</b>일은 통제됐습니다(결항 확률 '+p+'%).':'';
     if(shut){
       var why=[];rest.forEach(function(x){if(x.why&&why.indexOf(x.why)<0)why.push(x.why)});
       var all=rest.length===r.length,ct=rest.filter(function(x){return x.se==='통제'}).length;
       $('label').textContent='오늘 결항';$('label').style.color='var(--bad)';
-      $('basis').innerHTML='<b>'+s.name+'</b> 오늘 '+(all?r.length+'편 모두':'남은 '+rest.length+'편 모두')+' '+(ct===rest.length?'운항이 통제됐습니다':ct?'통제 또는 휴항입니다':'운항하지 않습니다')+(why.length?' (사유: '+why.join(', ')+')':'')+'. 한국해양교통안전공단 운항 스케줄 '+L.fetched.slice(11)+' 기준이라 확률 대신 실제 결과를 보여 드립니다.';
+      $('basis').innerHTML='<b>'+esc(s.name)+'</b> 오늘 '+(all?r.length+'편 모두':'남은 '+rest.length+'편 모두')+' '+(ct===rest.length?'운항이 통제됐습니다':ct?'통제 또는 휴항입니다':'운항하지 않습니다')+(why.length?' (사유: '+esc(why.join(', '))+')':'')+'. 한국해양교통안전공단 운항 스케줄 '+ftime()+' 기준이라 확률 대신 실제 결과를 보여 드립니다.';
       $('advice').textContent='오늘은 이 배를 탈 수 없습니다. 선사에 다음 운항 일정을 확인하고, 숙소 연박이나 다른 배편을 준비하세요. 아래 예보 확률은 내일 이후 참고용입니다.';
+    }else if(sail){
+      var allr=rest.length===r.length;
+      $('label').textContent='오늘 운항합니다';$('label').style.color='var(--ok)';
+      $('basis').innerHTML='<b>'+esc(s.name)+'</b> 오늘 '+(allr?r.length+'편이 모두':'남은 '+rest.length+'편이 모두')+' 정상 운항으로 올라 있습니다(한국해양교통안전공단 운항 스케줄 '+ftime()+' 기준).'+past;
+      $('advice').textContent=!n||p<15?'예정대로 움직여도 좋습니다. 출발 전 선사 공지만 한 번 확인하세요.'
+        :p<40?'지금은 운항으로 올라 있습니다. 바다 상태가 나빠질 수 있으니 출발 전 선사 공지를 한 번 더 확인하세요.'
+        :'지금은 운항으로 올라 있지만 바다가 거칩니다. 비슷한 날 통제된 적이 많으니, 터미널로 떠나기 전에 선사 공지를 꼭 다시 확인하세요.';
+    }else if(done){
+      $('label').textContent='오늘 운항을 마쳤습니다';$('label').style.color='var(--ok)';
+      $('basis').innerHTML='<b>'+esc(s.name)+'</b> 오늘 '+r.length+'편이 모두 정상 운항을 마쳤습니다(운항 스케줄 '+ftime()+' 기준).';
+      $('advice').textContent='오늘 남은 배편은 없습니다. 아래 예보 확률은 내일 이후 참고용입니다.';
+    }else if(nob){
+      // 부이 관측값이 없으면 기본값으로 낸 확률을 진짜처럼 보여 주지 않는다
+      $('label').textContent='지금은 확률을 낼 수 없습니다';$('label').style.color='var(--muted)';
+      $('basis').textContent='추자도 해양기상부이의 파고·풍속 관측값을 받지 못했습니다.';
+      $('advice').textContent='선사 공지로 운항 여부를 확인하세요. 관측값이 다시 들어오면 확률을 보여 드립니다.';
+    }else if(stale){
+      $('basis').innerHTML=basis+' 오늘 자료를 받지 못해 '+dlabel()+' '+ftime()+'에 받은 바다 상태로 낸 확률입니다.';
+      $('advice').textContent='지난 자료로 낸 참고값입니다. 오늘 운항 여부는 선사 공지로 확인하세요.';
+    }else if(rest.length){
+      var okn=rest.filter(function(x){return x.se==='정상'}).length;
+      $('basis').innerHTML='오늘 남은 '+rest.length+'편 가운데 '+okn+'편만 정상 운항으로 올라 있습니다. '+basis;
     }
     D.ships.forEach(function(_,i){$('ship-'+i).setAttribute('aria-pressed',String(i===state.ship))});
     // months
@@ -957,7 +1005,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
   }
   matchMedia('(prefers-color-scheme: light-only-off)').addEventListener('change',render);
   new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  window.__G={D:D,prob:prob,render:render,state:state};
+  window.__G={D:D,prob:prob,render:render,state:state,row:shipRow,stale:isStale,dlabel:dlabel,ftime:ftime};
   live();render();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(render);
 })();
@@ -995,8 +1043,13 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     var seen=false;$('plist').innerHTML=M.pois.map(function(q,i){var hd='';if(i===0&&q.v)hd='<h3>신양2리</h3>';if(!q.v&&!seen){seen=true;hd='<h3>추자도 다른 곳</h3>'}return '<li>'+hd+'<button data-i="'+i+'" aria-pressed="'+(i===sel)+'"><i style="background:var(--c'+CC[q.c]+')">'+(i+1)+'</i><span>'+q.n+'</span><small>'+(q.v||q.isl)+' · '+CN[q.c]+(q.approx?' · 추정':'')+'</small></button></li>'}).join('');
     [].forEach.call($('zoom').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.z===zoom))});
   }
-  function pick(e){var g=e.target.closest('[data-i]');if(!g)return;if(e.type==='keydown'){if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault()}
-    sel=+g.dataset.i;var p=M.pois[sel];if(e.currentTarget.id==='plist'){zoom=p.v?'sy':p.isl==='상추자'?'sang':'ha';drawMap();$('zoom').scrollIntoView({block:'start',behavior:'smooth'})}else drawMap()}
+  function calm(){return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}
+  function toEl(el,gap){window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-gap),behavior:calm()})}
+  // 표시점이 작아서, 22px 안쪽을 누르면 가장 가까운 표시점을 고른다
+  function nearMark(e){var best=null,bd=22*22;[].forEach.call($('map-full').querySelectorAll('.mk circle'),function(c){var r=c.getBoundingClientRect(),dx=r.left+r.width/2-e.clientX,dy=r.top+r.height/2-e.clientY,d=dx*dx+dy*dy;if(d<bd){bd=d;best=c.parentNode}});return best}
+  function pick(e){var g=e.target.closest('[data-i]');if(!g&&e.type==='click'&&e.currentTarget.id==='map-full')g=nearMark(e);if(!g)return;if(e.type==='keydown'){if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault()}
+    sel=+g.dataset.i;var p=M.pois[sel];if(e.currentTarget.id==='plist'){zoom=p.v?'sy':p.isl==='상추자'?'sang':'ha';drawMap();if(cur==='places')toEl($('pick'),28);else toEl($('map-full'),12)}else drawMap()}
+  $('toList').onclick=function(){toEl($('places'),16)};
   $('map-full').addEventListener('click',pick);$('map-full').addEventListener('keydown',pick);$('plist').addEventListener('click',pick);
   $('zoom').addEventListener('click',function(e){var b=e.target.closest('button');if(b){zoom=b.dataset.z;drawMap()}});
 
@@ -1016,6 +1069,12 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
       rows+='<span class="mini"><span>'+s.name+'<small>'+s.route+' · '+txt+'</small></span><span class="pc" style="color:var(--'+(p===null||off?'muted':p<15?'ok':p<40?'warn':'bad')+')">'+(p===null||off?'–':'결항 '+p+'%')+'</span></span>';
       F.forEach(function(f){var pp=G.prob(s.pts,(f.wh1+f.wh2)/2,(f.s1+f.s2)/2);if(!worst||pp>worst.p)worst={p:pp,f:f,s:s}});
     });
+    (function(){var st=G.stale(),has=L.schedule&&L.schedule.length;
+      $('homeNow').innerHTML='<h2>'+(st?G.dlabel()+' 추자도 배 운항':'오늘 추자도 배')+'</h2>'+
+        (has?'<ul class="shipnow">'+ships.map(G.row).join('')+'</ul>':'<p class="home-empty">운항 스케줄을 받지 못했습니다. 선사 공지로 운항 여부를 확인하세요.</p>')+
+        '<p class="hint">'+(st?'오늘 자료가 아닙니다. '+G.dlabel()+' '+G.ftime()+'에 받은 자료이니 오늘 운항 여부는 선사 공지로 확인하세요.':has?'한국해양교통안전공단 운항 스케줄, '+G.ftime()+' 기준':'')+'</p>'+
+        '<button type="button" class="cta" id="homeFerry">결항 확률과 예보 보기</button>';
+      $('homeFerry').onclick=function(){cur='ferry';go('ferry')}})();
     $('boatRows').innerHTML=rows;var h=$('heads');
     if(!worst){h.className='heads';h.textContent='예보를 받지 못해 오늘 바다 상태 기준 확률만 보여 드립니다.'}
     else{var f=worst.f,when=(+f.ef.slice(4,6))+'월 '+(+f.ef.slice(6,8))+'일 '+(f.ef.slice(8,10)==='12'?'오후':'오전');
@@ -1025,16 +1084,16 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
   }
 
   var V=['home','map','ferry'];
-  function show(){var v=location.hash.slice(1);if(V.indexOf(v)<0)v='home';
+  function show(){var v=location.hash.slice(1);if(v==='info'){V.forEach(function(k){$('view-'+k).hidden=true});$('view-info').hidden=false;cur='info';window.__tab('info');window.scrollTo(0,0);return}if(V.indexOf(v)<0)v='home';
     V.forEach(function(k){$('view-'+k).hidden=k!==v});if(v==='ferry')G.render();if(v==='map')drawMap();$('view-info').hidden=true;window.__tab&&window.__tab(v);window.scrollTo(0,cur==='places'&&v==='map'?$('places').getBoundingClientRect().top+window.pageYOffset-16:0)}
   function go(v){location.hash=v;show()}
   $('door-map').onclick=function(){go('map')};$('door-ferry').onclick=function(){go('ferry')};
   [].forEach.call(document.querySelectorAll('.back'),function(b){b.onclick=function(){go('home')}});
   // 하단 메뉴 4개 (Manus 개선본 구조). 관광지 탭은 지도 화면의 목록으로, 이용안내는 별도 화면.
   var cur='home';
-  window.__tab=function(v){if(v!=='map'||cur!=='places')cur=v;[].forEach.call(document.querySelectorAll('.bottom-nav button'),function(b){if(b.dataset.menu===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})};
+  window.__tab=function(v){if(v!=='map'||cur!=='places')cur=v;var tl=$('toList');if(tl)tl.hidden=cur!=='places';[].forEach.call(document.querySelectorAll('.bottom-nav button'),function(b){if(b.dataset.menu===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})};
   [].forEach.call(document.querySelectorAll('.bottom-nav button'),function(b){b.onclick=function(){var m=b.dataset.menu;
-    if(m==='info'){V.forEach(function(k){$('view-'+k).hidden=true});$('view-info').hidden=false;cur='info';window.__tab('info');window.scrollTo(0,0);return}
+    if(m==='info'){location.hash='info';show();return}
     cur=m;go(m==='places'?'map':m)}});
   addEventListener('hashchange',show);
 
@@ -1200,3 +1259,30 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
   if(window.MutationObserver){['pick','map-full'].forEach(function(id){var e=$(id);if(e)new MutationObserver(all).observe(e,{childList:true})})}
   all();
 })();</script>
+<style id="ix-css">
+/* Legibility outdoors and for older visitors: larger tab labels, 44px touch targets. */
+.bottom-nav button{font-size:clamp(11px,3.1vw,12.5px);letter-spacing:-.03em;min-height:64px}
+.bottom-nav button b{font-weight:600;word-break:keep-all}
+.nv-me,.nv-go a,.nv-ask button,.zoom button,.tolist{min-height:44px}
+.nv-go a{padding:10px 18px}.nv-ask button{padding:9px 18px}
+.view:not(#view-home)>.back:first-child{min-height:44px;display:inline-flex;align-items:center}
+/* Home: today's ferry answer, the first thing an anxious traveller looks for. */
+.home-now{margin:6px 16px 0;padding:18px 18px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
+.home-now h2{margin:0;font-size:18px;line-height:1.35;letter-spacing:-.02em}
+.home-now .shipnow li{padding:12px 0}
+.home-now .hint{margin:0}
+.home-now .cta{margin-top:2px;min-height:48px}
+.home-empty{margin:0;font-size:15px;line-height:1.6}
+/* Places tab: way back to the list from a place card. */
+.tolist{align-self:flex-start;margin-top:10px;padding:0 4px 0 0;border:0;background:transparent;color:var(--sea);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+/* Source note now sits beside the method section: a full hairline border, no side bar. */
+.notice{border:1px solid var(--line);border-left-width:1px;background:var(--surface);box-shadow:none}
+/* Resilience: long names and reasons wrap instead of pushing the status pill off screen. */
+.shipnow li{grid-template-columns:minmax(0,1fr) auto}
+.shipnow b,.shipnow span,.pick b,.plist span,.sched div{overflow-wrap:anywhere}
+.shipnow .pill{white-space:nowrap}
+.verdict .basis,.verdict .advice{overflow-wrap:anywhere}
+/* Korean copy breaks between words, not inside them. */
+.verdict .basis,.advice,.hint,.shipnow .why,.home-intro p,.home-empty,.notice,.nv-go small{word-break:keep-all}
+::selection{background:var(--sea-soft);color:var(--ink)}
+</style>

@@ -62,6 +62,7 @@ HOME='''<div class="app">
     <svg class="wave" id="heroWave" viewBox="0 0 800 70" preserveAspectRatio="none" aria-hidden="true"></svg>
   </div>
   <div class="home-intro"><span class="section-kicker">추자도 신양2리</span><h2>바다의 소리를 따라<br>신양의 이야기를 만나보세요</h2><p>아래 메뉴에서 사운드스케이프, 운항·기상, 관광지와 이용 안내를 선택할 수 있습니다.</p></div>
+  <section class="home-now" id="homeNow" aria-live="polite"></section>
   <div class="home-data" aria-hidden="true"><button class="door" id="door-map" tabindex="-1"><span class="pic" id="pic-map"></span><span class="body"><strong>사운드스케이프 맵</strong><p id="door-map-p"></p><span class="go">지도 열기</span></span></button><button class="door" id="door-ferry" tabindex="-1"><span class="body pad"><strong>운항 정보</strong><p>오늘 배가 뜰 확률과 앞으로 사흘의 결항 예보</p><span id="boatRows"></span><span class="heads" id="heads"></span><span class="go">운항 정보 보기</span></span></button></div>
   <div class="hint home-source">지도 © OpenStreetMap contributors. 운항 정보는 한국해양교통안전공단·기상청 자료로 계산합니다.</div>
  </div>
@@ -78,6 +79,7 @@ HOME='''<div class="app">
   <div class="map" id="map-full"></div>
   <div class="lg"><span style="--c:var(--c1)">항구</span><span style="--c:var(--c2)">전망·등대</span><span style="--c:var(--c3)">산</span><span style="--c:var(--c4)">해변</span><span style="--c:var(--c5)">유적</span><span style="--c:var(--trail)">탐방로</span></div>
   <section><div class="pick" id="pick"></div>
+    <button type="button" class="tolist" id="toList" hidden>‹ 관광지 목록으로</button>
     <div class="sub" id="seaLine"></div>
     <button class="cta" id="listen" aria-pressed="false">파도 소리 듣기</button></section>
   <section>
@@ -111,7 +113,7 @@ NAV=''' <nav class="tabs" aria-label="화면 이동">
 '''
 i=t.index('</div>\n\n<script>')
 t=t[:i]+' </div>\n</div>\n\n<script>'+t[i+len('</div>\n\n<script>'):]
-rep("  live();render();","  window.__G={D:D,prob:prob,render:render,state:state};\n  live();render();")
+rep("  live();render();","  window.__G={D:D,prob:prob,render:render,state:state,row:shipRow,stale:isStale,dlabel:dlabel,ftime:ftime};\n  live();render();")
 JS='''
 <script>
 (function(){
@@ -145,8 +147,13 @@ JS='''
     var seen=false;$('plist').innerHTML=M.pois.map(function(q,i){var hd='';if(i===0&&q.v)hd='<h3>신양2리</h3>';if(!q.v&&!seen){seen=true;hd='<h3>추자도 다른 곳</h3>'}return '<li>'+hd+'<button data-i="'+i+'" aria-pressed="'+(i===sel)+'"><i style="background:var(--c'+CC[q.c]+')">'+(i+1)+'</i><span>'+q.n+'</span><small>'+(q.v||q.isl)+' · '+CN[q.c]+(q.approx?' · 추정':'')+'</small></button></li>'}).join('');
     [].forEach.call($('zoom').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.z===zoom))});
   }
-  function pick(e){var g=e.target.closest('[data-i]');if(!g)return;if(e.type==='keydown'){if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault()}
-    sel=+g.dataset.i;var p=M.pois[sel];if(e.currentTarget.id==='plist'){zoom=p.v?'sy':p.isl==='상추자'?'sang':'ha';drawMap();$('zoom').scrollIntoView({block:'start',behavior:'smooth'})}else drawMap()}
+  function calm(){return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}
+  function toEl(el,gap){window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-gap),behavior:calm()})}
+  // 표시점이 작아서, 22px 안쪽을 누르면 가장 가까운 표시점을 고른다
+  function nearMark(e){var best=null,bd=22*22;[].forEach.call($('map-full').querySelectorAll('.mk circle'),function(c){var r=c.getBoundingClientRect(),dx=r.left+r.width/2-e.clientX,dy=r.top+r.height/2-e.clientY,d=dx*dx+dy*dy;if(d<bd){bd=d;best=c.parentNode}});return best}
+  function pick(e){var g=e.target.closest('[data-i]');if(!g&&e.type==='click'&&e.currentTarget.id==='map-full')g=nearMark(e);if(!g)return;if(e.type==='keydown'){if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault()}
+    sel=+g.dataset.i;var p=M.pois[sel];if(e.currentTarget.id==='plist'){zoom=p.v?'sy':p.isl==='상추자'?'sang':'ha';drawMap();if(cur==='places')toEl($('pick'),28);else toEl($('map-full'),12)}else drawMap()}
+  $('toList').onclick=function(){toEl($('places'),16)};
   $('map-full').addEventListener('click',pick);$('map-full').addEventListener('keydown',pick);$('plist').addEventListener('click',pick);
   $('zoom').addEventListener('click',function(e){var b=e.target.closest('button');if(b){zoom=b.dataset.z;drawMap()}});
 
@@ -166,6 +173,12 @@ JS='''
       rows+='<span class="mini"><span>'+s.name+'<small>'+s.route+' · '+txt+'</small></span><span class="pc" style="color:var(--'+(p===null||off?'muted':p<15?'ok':p<40?'warn':'bad')+')">'+(p===null||off?'–':'결항 '+p+'%')+'</span></span>';
       F.forEach(function(f){var pp=G.prob(s.pts,(f.wh1+f.wh2)/2,(f.s1+f.s2)/2);if(!worst||pp>worst.p)worst={p:pp,f:f,s:s}});
     });
+    (function(){var st=G.stale(),has=L.schedule&&L.schedule.length;
+      $('homeNow').innerHTML='<h2>'+(st?G.dlabel()+' 추자도 배 운항':'오늘 추자도 배')+'</h2>'+
+        (has?'<ul class="shipnow">'+ships.map(G.row).join('')+'</ul>':'<p class="home-empty">운항 스케줄을 받지 못했습니다. 선사 공지로 운항 여부를 확인하세요.</p>')+
+        '<p class="hint">'+(st?'오늘 자료가 아닙니다. '+G.dlabel()+' '+G.ftime()+'에 받은 자료이니 오늘 운항 여부는 선사 공지로 확인하세요.':has?'한국해양교통안전공단 운항 스케줄, '+G.ftime()+' 기준':'')+'</p>'+
+        '<button type="button" class="cta" id="homeFerry">결항 확률과 예보 보기</button>';
+      $('homeFerry').onclick=function(){cur='ferry';go('ferry')}})();
     $('boatRows').innerHTML=rows;var h=$('heads');
     if(!worst){h.className='heads';h.textContent='예보를 받지 못해 오늘 바다 상태 기준 확률만 보여 드립니다.'}
     else{var f=worst.f,when=(+f.ef.slice(4,6))+'월 '+(+f.ef.slice(6,8))+'일 '+(f.ef.slice(8,10)==='12'?'오후':'오전');
@@ -175,16 +188,16 @@ JS='''
   }
 
   var V=['home','map','ferry'];
-  function show(){var v=location.hash.slice(1);if(V.indexOf(v)<0)v='home';
+  function show(){var v=location.hash.slice(1);if(v==='info'){V.forEach(function(k){$('view-'+k).hidden=true});$('view-info').hidden=false;cur='info';window.__tab('info');window.scrollTo(0,0);return}if(V.indexOf(v)<0)v='home';
     V.forEach(function(k){$('view-'+k).hidden=k!==v});if(v==='ferry')G.render();if(v==='map')drawMap();$('view-info').hidden=true;window.__tab&&window.__tab(v);window.scrollTo(0,cur==='places'&&v==='map'?$('places').getBoundingClientRect().top+window.pageYOffset-16:0)}
   function go(v){location.hash=v;show()}
   $('door-map').onclick=function(){go('map')};$('door-ferry').onclick=function(){go('ferry')};
   [].forEach.call(document.querySelectorAll('.back'),function(b){b.onclick=function(){go('home')}});
   // 하단 메뉴 4개 (Manus 개선본 구조). 관광지 탭은 지도 화면의 목록으로, 이용안내는 별도 화면.
   var cur='home';
-  window.__tab=function(v){if(v!=='map'||cur!=='places')cur=v;[].forEach.call(document.querySelectorAll('.bottom-nav button'),function(b){if(b.dataset.menu===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})};
+  window.__tab=function(v){if(v!=='map'||cur!=='places')cur=v;var tl=$('toList');if(tl)tl.hidden=cur!=='places';[].forEach.call(document.querySelectorAll('.bottom-nav button'),function(b){if(b.dataset.menu===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})};
   [].forEach.call(document.querySelectorAll('.bottom-nav button'),function(b){b.onclick=function(){var m=b.dataset.menu;
-    if(m==='info'){V.forEach(function(k){$('view-'+k).hidden=true});$('view-info').hidden=false;cur='info';window.__tab('info');window.scrollTo(0,0);return}
+    if(m==='info'){location.hash='info';show();return}
     cur=m;go(m==='places'?'map':m)}});
   addEventListener('hashchange',show);
 
@@ -212,5 +225,6 @@ t=t.rstrip()+'\n'+JS
 import skin; t=skin.apply(t)
 import places_extra; t=places_extra.apply(t)  # 관광지 사진·자료 덧붙임
 import nav_extra; t=nav_extra.apply(t)  # 내 위치·길찾기
+import impeccable_fix; t=impeccable_fix.apply(t)  # 2026-11-30 디자인 진단 반영: 크기·누르는 영역·빈 상태
 open('guide.tpl.html','w',encoding='utf-8').write(t)
 print('ok',len(t))
