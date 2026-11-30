@@ -226,5 +226,6 @@ import skin; t=skin.apply(t)
 import places_extra; t=places_extra.apply(t)  # 관광지 사진·자료 덧붙임
 import nav_extra; t=nav_extra.apply(t)  # 내 위치·길찾기
 import impeccable_fix; t=impeccable_fix.apply(t)  # 2026-11-30 디자인 진단 반영: 크기·누르는 영역·빈 상태
+import splash_extra; t=splash_extra.apply(t)  # 2026-11-30 시작 화면(스플래시)
 open('guide.tpl.html','w',encoding='utf-8').write(t)
 print('ok',len(t))

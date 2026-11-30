@@ -20,7 +20,7 @@
   function when(L){return (+L.fetched.slice(5,7))+'월 '+(+L.fetched.slice(8,10))+'일 '+L.fetched.slice(11)}
   function banner(online){
     var stale=cur.date!==today(),txt='';
-    if(stale)txt=(online?'오늘 자료가 아직 올라오지 않아 ':'새 자료를 받지 못해(인터넷 연결을 확인해 주세요) ')+when(cur)+'에 받은 자료를 보여 드립니다. 화면의 "지금"과 "오늘"은 그 날짜 기준이며 현재 바다 상태와 다를 수 있습니다.';
+    if(stale)txt=(online?'오늘 자료가 아직 올라오지 않아 ':'새 자료를 받지 못해(인터넷 연결을 확인해 주세요) ')+when(cur)+'에 받은 자료를 보여 드립니다. 화면의 바다 상태와 운항 정보는 그때 기준이라 지금과 다를 수 있습니다.';
     ['view-home','view-ferry'].forEach(function(id){
       var v=document.getElementById(id);if(!v)return;
       var b=v.querySelector('.live-stale');
