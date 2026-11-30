@@ -34,6 +34,9 @@
     return fetch(u+'?t='+Date.now(),{cache:'no-store',signal:c?c.signal:undefined})
       .then(function(r){clearTimeout(t);return r.ok?r.json():null}).catch(function(){clearTimeout(t);return null});
   }
+  // 시작 화면(#splash)이 떠 있으면 그것이 사라진 뒤에 다시 연다(최대 4초). 시작 화면이 중간에 끊기지 않게 한다.
+  function reloadAfterSplash(){var t0=Date.now();(function w(){
+    if(document.getElementById('splash')&&Date.now()-t0<4000)return setTimeout(w,150);location.reload()})()}
   function check(){
     var now=Date.now();if(busy||now-lastTry<10*60e3)return;lastTry=now;busy=true;
     Promise.all(URLS.map(get)).then(function(rs){
@@ -42,7 +45,7 @@
       if(got&&got.fetched>cur.fetched){
         var saved=false;
         try{localStorage.setItem(KEY,JSON.stringify(got));saved=localStorage.getItem(KEY)===JSON.stringify(got)}catch(e){}
-        if(saved){location.reload();return}
+        if(saved){reloadAfterSplash();return}
       }
       banner(!!got);
     });
