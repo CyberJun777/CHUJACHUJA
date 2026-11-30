@@ -1,0 +1,155 @@
+<div class="app">
+
+ <main class="view" id="v-home">
+  <div class="bar"><span class="brand">신양愛소리</span><a class="link" href="#info">이용 안내</a></div>
+  <section aria-live="polite">
+    <p class="sub" id="homeDay"></p>
+    <h1 class="answer" id="homeAnswer"></h1>
+    <p class="stale" id="homeStale" hidden></p>
+    <ul class="rows" id="homeShips"></ul>
+    <a class="btn wide" href="#ferry">결항 확률과 예보 보기</a>
+  </section>
+  <section class="sea">
+    <h2 class="h">지금 추자 바다</h2>
+    <div class="sea-nums" id="seaNums"></div>
+    <svg class="wave" id="wave" viewBox="0 0 800 44" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <p class="lead" id="seaLine"></p>
+    <button class="btn line wide" id="listen" aria-pressed="false"></button>
+    <p class="note">지금의 파고와 바람 값으로 만든 소리입니다. 현장 녹음은 준비하고 있습니다.</p>
+  </section>
+  <section>
+    <h2 class="h">신양2리 걷기</h2>
+    <a class="shot" href="#map" id="homeShot"></a>
+  </section>
+  <p class="note">지도 © OpenStreetMap contributors · 운항 한국해양교통안전공단 · 바다 기상청 · 사진 한국관광공사</p>
+ </main>
+
+ <main class="view" id="v-map" hidden>
+  <div class="bar"><h1 class="title">소리 지도</h1></div>
+  <section>
+    <div class="seg" id="zoom" style="--n:4" role="group" aria-label="지도 범위">
+      <button data-z="sy">신양2리</button><button data-z="all">전체</button><button data-z="ha">하추자</button><button data-z="sang">상추자</button>
+    </div>
+    <div class="map"><div id="mapBox" style="height:100%"></div>
+      <button class="me" id="me" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>내 위치</button>
+    </div>
+    <div class="lg"><span style="--c:var(--blue)">신양2리</span><span style="--c:var(--bg);--b:var(--blue)">추자도 다른 곳</span><span style="--c:var(--bg);--b:var(--muted)">점선은 추정 위치</span></div>
+    <div id="askBox"></div>
+    <p class="sub" id="meMsg" role="status" hidden></p>
+  </section>
+  <section class="picked" id="picked" aria-live="polite"></section>
+ </main>
+
+ <main class="view" id="v-ferry" hidden>
+  <div class="bar"><h1 class="title">뱃길</h1><span class="sub num" id="fetched"></span></div>
+  <p class="stale" id="ferryStale" hidden></p>
+  <section>
+    <div class="seg" id="ships" role="group" aria-label="여객선"></div>
+    <div class="verdict" id="verdict" aria-live="polite">
+      <p class="sub" id="vRoute"></p>
+      <h2 class="answer" id="vLabel"></h2>
+      <div class="meter" id="vMeter"><span>비슷한 날 결항 확률</span><i></i><b class="num" id="vPct"></b></div>
+      <p id="vBasis"></p>
+      <p class="advice" id="vAdvice"></p>
+    </div>
+  </section>
+  <section>
+    <h2 class="h" id="schedHead"></h2>
+    <ul class="rows" id="sched"></ul>
+  </section>
+  <section id="fcSec">
+    <h2 class="h" id="fcHead"></h2>
+    <ul class="rows fc" id="fc"></ul>
+    <p class="note" id="fcNote"></p>
+  </section>
+  <section>
+    <h2 class="h">지금 바다</h2>
+    <p class="lead" id="warnLine"></p>
+    <dl class="kv" id="seaKv"></dl>
+    <p class="note" id="seaNote"></p>
+  </section>
+  <section>
+    <details id="proof">
+      <summary>확률은 이렇게 냅니다</summary>
+      <div class="proof">
+        <div><p id="howText"></p></div>
+        <div>
+          <h3 class="h" id="scHead"></h3>
+          <canvas id="scatter" width="840" height="620" role="img" aria-label="과거 운항일의 파고와 풍속, 그리고 통제 여부를 찍은 그림"></canvas>
+          <div class="lg"><span style="--c:#9DB1E8">정상 운항한 날</span><span style="--c:var(--red)">통제된 날</span><span style="--c:var(--bg);--b:var(--ink)">지금과 비슷한 범위</span></div>
+        </div>
+        <div>
+          <h3 class="h">앱이 낸 확률과 실제 결과</h3>
+          <div class="tw"><table id="acc"></table></div>
+          <p id="accNote"></p>
+        </div>
+        <div>
+          <h3 class="h">달마다 통제가 있었던 날의 비율 (%)</h3>
+          <div class="months" id="months"></div>
+          <p id="facts"></p>
+        </div>
+      </div>
+    </details>
+    <p class="note">확률은 가능성일 뿐 확정이 아닙니다. 출발 전에 선사 공지를 꼭 확인하세요. 자료: 한국해양교통안전공단 운항 스케줄·운항 기록, 기상청 해상예보·추자도 해양기상부이.</p>
+  </section>
+ </main>
+
+ <main class="view" id="v-places" hidden>
+  <div class="bar"><h1 class="title">관광지</h1><span class="sub" id="placeCount"></span></div>
+  <section><ul class="rows plist" id="plist"></ul></section>
+  <section>
+    <h2 class="h">신양2리에서 더 만날 곳</h2>
+    <ul class="more"><li>숭어 체험장</li><li>거북이 바위 쪽 해안과 용이 승천하려 나온 바위</li><li>바닷물 폭포 소리가 들리는 곳</li><li>마을 카페와 식당, 족욕 공간 (준비 중)</li></ul>
+    <p class="note">이장님이 인터뷰에서 알려 주신 곳입니다. 정확한 위치를 확인하면 지도에 올리겠습니다.</p>
+  </section>
+ </main>
+
+ <main class="view" id="v-place" hidden></main>
+
+ <main class="view" id="v-info" hidden>
+  <div class="bar"><a class="link back" href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>홈</a></div>
+  <section>
+    <h1 class="title">이용 안내</h1>
+    <p class="lead">신양愛소리는 추자도 신양2리의 바다 소리와 뱃길을 한곳에서 보여 드립니다.</p>
+  </section>
+  <section>
+    <h2 class="h">화면 네 가지</h2>
+    <dl class="kv">
+      <dt>홈</dt><dd>오늘 배가 다니는지, 지금 바다가 어떤지 봅니다.</dd>
+      <dt>소리 지도</dt><dd>신양2리 명소와 추자도 관광지를 지도에서 찾고, 걷는 길을 봅니다.</dd>
+      <dt>뱃길</dt><dd>배마다 결항 확률과 앞으로의 예보를 봅니다.</dd>
+      <dt>관광지</dt><dd>21곳의 사진과 설명, 가는 길을 봅니다.</dd>
+    </dl>
+  </section>
+  <section>
+    <h2 class="h">결항 확률</h2>
+    <p class="lead">과거에 파고와 풍속이 지금과 비슷했던 날 가운데 배가 통제된 날의 비율입니다. 오늘 운항 여부가 이미 정해진 날에는 확률보다 실제 결과를 먼저 보여 드립니다. 확률은 가능성일 뿐이니 출발 전에 선사 공지를 꼭 확인하세요.</p>
+  </section>
+  <section>
+    <h2 class="h">자료가 바뀌는 때</h2>
+    <p class="lead">앱을 열 때 인터넷에 연결되어 있으면 새 자료를 받아 옵니다. 자료는 오전 6시부터 오후 8시까지 한 시간마다 바뀝니다. 받지 못하면 마지막으로 받은 자료를 날짜와 함께 보여 드립니다.</p>
+  </section>
+  <section>
+    <h2 class="h">위치 정보</h2>
+    <p class="lead">지도에서 "내 위치"를 누르고 동의한 때에만 휴대폰의 위치를 씁니다. 지도에 점을 찍고 관광지까지 길을 그리는 데만 쓰며, 휴대폰 밖으로 보내거나 저장하지 않습니다. 단추를 다시 누르면 바로 멈춥니다.</p>
+    <p class="lead">"카카오맵 길찾기"를 누르면 카카오맵으로 넘어가고, 그곳의 위치 이용은 카카오맵 약관을 따릅니다.</p>
+  </section>
+  <section>
+    <h2 class="h">자료 출처</h2>
+    <dl class="kv">
+      <dt>운항</dt><dd>한국해양교통안전공단 운항 스케줄, 공공데이터포털 여객선 운항 기록(2022년 12월~2026년 5월)</dd>
+      <dt>바다</dt><dd>기상청 해상예보, 추자도 해양기상부이, 한국해양교통안전공단 실시간 바람</dd>
+      <dt>지도</dt><dd>© OpenStreetMap contributors</dd>
+      <dt>사진</dt><dd>한국관광공사 (공공누리 제1유형)</dd>
+      <dt>설명</dt><dd>신양2리 이장님 인터뷰, 한국민족문화대백과사전, 한국관광공사</dd>
+    </dl>
+  </section>
+ </main>
+</div>
+
+<nav class="tabs" aria-label="화면 이동"><div>
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>홈</a>
+  <a href="#map" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><path d="M9.500 10c.8-1.300 1.700-1.300 2.500 0s1.700 1.300 2.500 0"/></svg>소리 지도</a>
+  <a href="#ferry" data-tab="ferry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14l1.500-5h11L19 14"/><path d="M9 9V5h6v4"/><path d="M3 14h18l-2 4H5z"/><path d="M3 21c1.500 0 1.500-1 3-1s1.500 1 3 1 1.500-1 3-1 1.500 1 3 1 1.500-1 3-1 1.500 1 3 1"/></svg>뱃길</a>
+  <a href="#places" data-tab="places"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="5" height="5" rx="1"/><rect x="4" y="14" width="5" height="5" rx="1"/><path d="M13 6h7M13 9h4M13 15h7M13 18h4"/></svg>관광지</a>
+</div></nav>
