@@ -11,7 +11,7 @@ git checkout -q -- 결항앱          # 화면·data.json 은 건드리지 않�
 if git diff --quiet -- data/live.json; then echo "OK 변동 없음"; exit 0; fi
 F=$(python3 -c "import json;print(json.load(open('data/live.json',encoding='utf-8'))['fetched'])")
 git add data/live.json
-git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -q -m "자료 갱신 $F" -m "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -q -m "자료 갱신 $F" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzEymZ44i8GdMDDE3hvrkM"
 for i in 1 2 3 4; do git push -q origin "$BR" && { echo "OK 올림 $F"; exit 0; }; sleep $((i*4)); done
 echo "FAIL push"; exit 1

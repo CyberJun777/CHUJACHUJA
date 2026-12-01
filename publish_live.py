@@ -9,5 +9,9 @@ assert L['stations'] and isinstance(L['schedule'],list)
 out=os.path.join(HERE,'data','live.json'); os.makedirs(os.path.dirname(out),exist_ok=True)
 old=json.load(open(out,encoding='utf-8')) if os.path.exists(out) else None
 if old and old['fetched']>=L['fetched']: print('이미 최신:',old['fetched']); sys.exit(0)
+# 운항 편성 조회가 가끔 빈 목록으로 돌아온다. 같은 날 앞서 받은 편성이 있으면 그것을 그대로 둔다(날씨·부이는 새 값).
+if not L['schedule'] and old and old.get('date')==L['date'] and old.get('schedule'):
+    L['schedule']=old['schedule']; L['schedFetched']=old.get('schedFetched',old['fetched']); print('편성 빈 응답: 앞서 받은 편성 유지',L['schedFetched'])
+elif L['schedule']: L.pop('schedFetched',None)
 json.dump(L,open(out,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('data/live.json 갱신:',L['fetched'],'부이' if L.get('buoy') else '부이 없음','예보',len(L.get('fc',[])))
