@@ -1,5 +1,5 @@
 # 2026-12-01 v1.3: three.js 바다 물결(도양님 요청). v1.4: 셀 애니메이션 느낌의 물결과 시작 화면에 떠다니는 'ㅊ ㅜ ㅈ ㅏ'. three.js r149(MIT)를 파일 안에 담아 오프라인에서도 돈다.
-# 1) 시작 화면(#splash) 아래쪽에 잔잔한 3D 물결
+# 1) (v1.5에서 뺌) 시작 화면 물결·'ㅊ ㅜ ㅈ ㅏ'. 3) v1.5: 메인 파란 카드 아래 물결을 3D로
 # 2) "지금 제주 앞바다"에 추자도 부이 실측 파고·풍속에 맞춰 높이와 속도가 바뀌는 물결
 # 가볍게: 격자 96x40, 화소 배율 최대 1.5, 화면 밖이거나 앱이 뒤로 가면 멈춤. 움직임 줄이기 설정이면 한 장면만 그린다.
 # WebGL이 안 되는 기기에서는 아무것도 넣지 않는다(기존 화면 그대로). 원래 자료·계산은 바꾸지 않는다.
@@ -10,8 +10,8 @@ CSS='''<style>
 #sea3d{position:relative;margin:4px 0 12px;border-radius:16px;overflow:hidden;background:linear-gradient(#eaf2ff,#f7faff);height:150px}
 #sea3d canvas{display:block;width:100%;height:100%}
 #sea3d figcaption{position:absolute;left:12px;top:10px;right:12px;font-size:13px;font-weight:600;color:#1e3a8a;text-shadow:0 1px 0 rgba(255,255,255,.7);word-break:keep-all}
-#splash .sp-sea{position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none;z-index:0}
-#splash>*:not(.sp-sea){position:relative;z-index:1}
+#view-home .top .hero3d{position:absolute;left:0;right:0;bottom:0;width:100%;height:92px;display:block;pointer-events:none}
+#view-home .top>h1,#view-home .top>.now{position:relative;z-index:1}
 </style>'''
 
 JS=r'''<script>(function(){
@@ -24,20 +24,20 @@ var VS='uniform float uT,uA,uS;varying float vH;varying vec2 vUv;varying vec2 vP
  'float h=sin(p.x*0.55+t*1.1)*0.55+sin(p.x*0.23-p.y*0.41+t*0.7)*0.8+sin(p.y*0.9+p.x*0.15+t*1.6)*0.25;'+
  'p.z+=h*uA;vH=h;vP=p.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}';
 // 셀 애니메이션처럼 면을 3단으로 나누고, 물마루와 흰 물결 줄무늬를 얹는다(참고: 도양님이 보낸 핀터레스트 이미지의 느낌만 따름).
-var FS='uniform vec3 uDeep,uLight;uniform float uFade,uT,uS;varying float vH;varying vec2 vUv;varying vec2 vP;void main(){'+
+var FS='uniform vec3 uDeep,uLight,uFoam;uniform float uFade,uT,uS;varying float vH;varying vec2 vUv;varying vec2 vP;void main(){'+
  'float k=clamp(vH*0.32+0.5,0.0,1.0);float b=floor(k*3.0)/2.0;vec3 c=mix(uDeep,uLight,clamp(b,0.0,1.0));'+
  'float t=uT*uS;float s=sin(vP.y*2.4+sin(vP.x*0.35+t*0.6)*1.6-t*0.9);float line=smoothstep(0.93,0.985,s)*(0.55+0.45*k);'+
- 'float crest=smoothstep(0.80,0.84,k);c=mix(c,vec3(1.0),max(line,crest));'+
+ 'float crest=smoothstep(0.80,0.84,k);c=mix(c,uFoam,max(line,crest));'+
  'float a=mix(1.0,0.35,pow(vUv.y,1.6));a*=mix(1.0,smoothstep(0.0,0.3,vUv.y),uFade);gl_FragColor=vec4(c,a);}';
 function jamo(ch){var cv=document.createElement('canvas');cv.width=cv.height=256;var g=cv.getContext('2d');
   g.font='800 200px "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.lineJoin='round';g.lineWidth=30;g.strokeStyle='#0c4a6e';g.strokeText(ch,128,140);g.lineWidth=9;g.strokeStyle='#ffffff';g.strokeText(ch,128,140);g.fillStyle='#ffffff';g.fillText(ch,128,140);
   var tx=new THREE.CanvasTexture(cv);return new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}))}
 function sea(canvas,o){
-  var r=new THREE.WebGLRenderer({canvas:canvas,antialias:false,alpha:true,powerPreference:'low-power'});
+  var r=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true,powerPreference:'low-power'});
   r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
-  var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,0.1,100);cam.position.set(0,-11,3.2);cam.lookAt(0,4,0);
-  var u={uT:{value:0},uA:{value:o.amp},uS:{value:o.speed},uDeep:{value:new THREE.Color(o.deep)},uLight:{value:new THREE.Color(o.light)},uFade:{value:o.fade||0}};
+  var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,0.1,100);var cp=o.cam||[0,-11,3.2];cam.position.set(cp[0],cp[1],cp[2]);cam.lookAt(0,4,0);
+  var u={uT:{value:0},uA:{value:o.amp},uS:{value:o.speed},uDeep:{value:new THREE.Color(o.deep)},uLight:{value:new THREE.Color(o.light)},uFoam:{value:new THREE.Color(o.foam||'#ffffff')},uFade:{value:o.fade||0}};
   var m=new THREE.Mesh(new THREE.PlaneGeometry(30,18,96,40),new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false}));
   m.position.y=3;sc.add(m);
   var L=[];if(o.letters)o.letters.split(' ').forEach(function(ch,i,a){var sp=jamo(ch),x=(i-(a.length-1)/2)*o.gap;sp.scale.set(o.size,o.size,1);sp.userData={x:x,y:o.ly,i:i};sc.add(sp);L.push(sp)});
@@ -59,7 +59,13 @@ window.__sea3d=sea;
 function splash(){var s=document.getElementById('splash');if(!s||s.querySelector('.sp-sea'))return;
   var c=document.createElement('canvas');c.className='sp-sea';c.setAttribute('aria-hidden','true');s.insertBefore(c,s.firstChild);
   try{sea(c,{amp:0.32,speed:0.9,deep:'#0891b2',light:'#67e8f9',fade:1,letters:'ㅊ ㅜ ㅈ ㅏ',gap:1.7,size:1.6,ly:-3.2})}catch(e){c.remove()}}
-splash();document.addEventListener('DOMContentLoaded',splash);setTimeout(splash,60);
+// v1.5: 도양님 요청으로 시작 화면은 원래대로(물결·글씨 없음). splash()는 쓰지 않는다.
+// 3) 메인 화면 파란 카드 아래 물결: 기존 SVG(#heroWave)는 그대로 두고 숨긴 뒤 같은 자리에 3D 물결. 색은 카드의 파란 계열 유지.
+function hero(){var top=document.querySelector('#view-home .top'),svg=document.getElementById('heroWave');if(!top||!svg||top.querySelector('.hero3d'))return;
+  var c=document.createElement('canvas');c.className='hero3d';c.setAttribute('aria-hidden','true');top.appendChild(c);
+  var B=window.__G&&window.__G.D.live.buoy,wh=B?Math.max(0.2,Math.min(4,B.wh)):1,ws=B?Math.max(0,Math.min(20,B.ws)):4;
+  try{sea(c,{amp:0.12+wh*0.18,speed:0.55+ws*0.06,deep:'#4f74d8',light:'#8fa9e8',foam:'#dfe8fb',fade:0,cam:[0,-11,2.4]});svg.style.display='none'}catch(e){c.remove()}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hero);else hero();
 // 2) 지금 제주 앞바다
 function now(){var sec=document.getElementById('seanow');if(!sec||document.getElementById('sea3d'))return;
   var B=window.__G&&window.__G.D.live.buoy;
