@@ -1,3 +1,12 @@
+<script>window.SYwhy=(function(){
+var M={'기상악화':'바람과 파도가 높아 안전을 위해 운항을 멈췄습니다.','운영적자':'승객이 적어 선사가 이 편을 쉽니다. 날씨 때문은 아닙니다.','선박검사':'배 정기 검사 기간이라 쉽니다. 날씨 때문은 아닙니다.','선박정비':'배를 정비하느라 쉽니다. 날씨 때문은 아닙니다.','정비':'배를 정비하느라 쉽니다. 날씨 때문은 아닙니다.'};
+function e(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+return {box:function(list){if(!list||!list.length)return '';return '<span class="reason"><b>운항하지 않는 이유</b>'+list.map(function(w){return '<span><strong>'+e(w)+'</strong> '+e(M[w]||'선사가 알린 사유입니다.')+'</span>'}).join('')+'</span>'},
+chip:function(w){return w?'<span class="reason-chip">'+e(w)+'</span>':''},
+of:function(L,ship){var a=[];(L.schedule||[]).forEach(function(x){if(x.ship===ship&&x.se!=='정상'&&x.why&&a.indexOf(x.why)<0)a.push(x.why)});return a.length?' · 사유: '+a.join(', '):''}}})()</script>
+<style>.reason{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef4ff;color:#1e3a8a;font-size:14px;line-height:1.45;word-break:keep-all;white-space:normal}
+.reason b{display:block;font-size:13px;color:#1d4ed8;margin-bottom:2px}.reason span{display:block}.reason strong{color:#1d4ed8}
+.reason-chip{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#eef4ff;color:#1d4ed8;font-style:normal;font-weight:600;font-size:.92em;white-space:nowrap}</style>
 <title>신양愛소리</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -843,7 +852,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     else{cls='bad';st='운항 안 함';txt=day+' '+n+'편 중 '+ct+'편 통제, '+of+'편 휴항'}
     return {r:r,n:n,ok:ok,cls:cls,st:st,txt:txt,why:why}}
   function shipRow(s){var a=shipState(s);
-    return '<li><div><b>'+esc(s.name)+'</b><span>'+esc(s.route)+'</span><span class="why">'+esc(a.txt)+(a.why.length?' · 사유: '+esc(a.why.join(', ')):'')+'</span></div><span class="pill '+a.cls+'">'+a.st+'</span></li>'}
+    return '<li><div><b>'+esc(s.name)+'</b><span>'+esc(s.route)+'</span><span class="why">'+esc(a.txt)+'</span>'+(a.n&&a.ok<a.n?SYwhy.box(a.why):'')+'</div><span class="pill '+a.cls+'">'+a.st+'</span></li>'}
   $('today').textContent=D.live.fetched.slice(5,10).replace('-','월 ')+'일 '+D.live.fetched.slice(11)+' 갱신';
 
   D.ships.forEach(function(s,i){var b=document.createElement('button');b.id='ship-'+i;
@@ -902,7 +911,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
       :'지금 추자도를 오가는 여객선은 이 두 척입니다. 한국해양교통안전공단 운항 스케줄, '+ftime()+' 기준.';
     $('livehead').textContent=(+L.date.slice(4,6))+'월 '+(+L.date.slice(6))+'일 실제 운항 상황';
     $('sched').innerHTML=L.schedule.length?L.schedule.map(function(s){
-      return '<li><time>'+s.t.slice(0,2)+':'+s.t.slice(2)+'</time><div>'+esc(s.ship)+' <em>'+esc(s.frm)+' → '+esc(s.to)+(s.why?' · '+esc(s.why):'')+'</em></div>'+pill(s)+'</li>'}).join('')
+      return '<li><time>'+s.t.slice(0,2)+':'+s.t.slice(2)+'</time><div>'+esc(s.ship)+' <em>'+esc(s.frm)+' → '+esc(s.to)+'</em>'+(s.se!=='정상'?SYwhy.chip(s.why):'')+'</div>'+pill(s)+'</li>'}).join('')
       :'<li><div>오늘 편성 정보를 받지 못했습니다.</div></li>';
     var warn=L.stations.filter(function(s){return s.warn&&s.warn.indexOf('없음')<0});
     $('alert').className='alert'+(warn.length?' on':'');
@@ -1065,7 +1074,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     ships.forEach(function(s){
       var p=B?G.prob(s.pts,B.wh,B.ws):null,left=L.schedule.filter(function(x){return x.ship===s.name&&x.se==='정상'});
       var ctl=L.schedule.filter(function(x){return x.ship===s.name&&x.se==='통제'}).length,off=!ctl&&!left.length;
-      var txt=ctl?'오늘 '+ctl+'편 통제':left.length?'오늘 '+left.map(function(x){return x.t.slice(0,2)+':'+x.t.slice(2)+' '+x.frm+'발'}).join(', '):L.schedule.some(function(x){return x.ship===s.name&&x.why==='기상악화'})?'오늘은 기상 악화로 운항하지 않음':'오늘은 휴항';
+      var txt=ctl?'오늘 '+ctl+'편 통제':left.length?'오늘 '+left.map(function(x){return x.t.slice(0,2)+':'+x.t.slice(2)+' '+x.frm+'발'}).join(', '):L.schedule.some(function(x){return x.ship===s.name&&x.why==='기상악화'})?'오늘은 기상 악화로 운항하지 않음':'오늘은 휴항'+SYwhy.of(L,s.name);
       rows+='<span class="mini"><span>'+s.name+'<small>'+s.route+' · '+txt+'</small></span><span class="pc" style="color:var(--'+(p===null||off?'muted':p<15?'ok':p<40?'warn':'bad')+')">'+(p===null||off?'–':'결항 '+p+'%')+'</span></span>';
       F.forEach(function(f){var pp=G.prob(s.pts,(f.wh1+f.wh2)/2,(f.s1+f.s2)/2);if(!worst||pp>worst.p)worst={p:pp,f:f,s:s}});
     });
