@@ -7,7 +7,7 @@ return {box:function(list){if(!list||!list.length)return '';return '<span class=
 chip:function(w){return w?'<span class="reason-chip">'+e(w)+'</span>':''},
 sched:function(r){if(!r||!r.length)return '';
   var li=r.slice().sort(function(a,b){return a.t<b.t?-1:1}).map(function(x){
-    var st=x.se==='통제'?'통제':x.se==='비운'?'휴항':x.st==='출항전'?'출항 전':(x.st||'운항'),c=x.se==='통제'?'bad':x.se==='비운'?'off':'ok';
+    var st=x.se==='통제'?'운항 통제':x.se==='비운'?'휴항':'정상 운항 · '+(x.st==='출항전'?'출항 전':x.st==='운항중'?'운항 중':x.st==='완료'?'도착':(x.st||'예정')),c=x.se==='통제'?'bad':x.se==='비운'?'off':'ok';
     return '<li><time>'+x.t.slice(0,2)+':'+x.t.slice(2)+'</time><span class="sr">'+e(x.frm)+' → '+e(x.to)+(x.se!=='정상'&&x.why?'<small>'+e(x.why)+'</small>':'')+'</span><span class="ss '+c+'">'+st+'</span></li>'}).join('');
   return '<details class="sched-more"><summary>운항 스케줄 보기 ('+r.length+'편)</summary><ul>'+li+'</ul></details>'},
 of:function(L,ship){var a=[];(L.schedule||[]).forEach(function(x){if(x.ship===ship&&x.se!=='정상'&&x.why&&a.indexOf(x.why)<0)a.push(x.why)});return a.length?' · 사유: '+a.join(', '):''}}})()</script>
