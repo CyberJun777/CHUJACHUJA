@@ -46,5 +46,8 @@ open('app/assets/index.html','w',encoding='utf-8').write(head+body+'\n</body>\n<
 solo=src[:src.index(ANCHOR,src.index('var D={'))]+HOOK+src[src.index(ANCHOR,src.index('var D={')):]
 solo='<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>신양愛소리</title>\n</head>\n<body>\n'+solo+'\n'+CSS+'\n<script>\n'+open('live-update.js',encoding='utf-8').read()+'</script>\n</body>\n</html>\n'
 open(os.path.join(HERE,'..','..','신양애소리.html'),'w',encoding='utf-8').write(solo)
-open(os.path.join(HERE,'..','..','index.html'),'w',encoding='utf-8').write(solo)   # 웹 주소로 열 때 쓰는 같은 파일
+# 웹 주소(아이폰 사파리 등)로 열 때 쓰는 index.html은 v1.8 화면: 같은 파일에 소리 중심(v1.7)과 화면 개편(v1.8)을 덧붙인다.
+sys.path.insert(0,os.path.join(HERE,'..','..','결항앱'))
+import sound_extra,ui_extra
+open(os.path.join(HERE,'..','..','index.html'),'w',encoding='utf-8').write(ui_extra.apply(sound_extra.apply(solo)))
 print('신양애소리.html',len(solo)//1024,'KB')
