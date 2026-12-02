@@ -33,14 +33,40 @@ body{font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
 .ux-logo{display:inline-flex;align-items:center;gap:.12em;line-height:0}
 .ux-logo img{display:block;height:1em;width:3.29em}
 .ux-wind{display:block;width:1.15em;height:.85em;overflow:visible;margin-left:.04em}
-.ux-wind path{fill:none;stroke:#2f8fd8;stroke-width:6;stroke-linecap:round;stroke-dasharray:46 54;stroke-dashoffset:46;opacity:0;animation:uxWind 2.2s cubic-bezier(.35,0,.25,1) infinite}
-.ux-wind path:nth-child(2){animation-delay:.7s;stroke:#5fb2ea}
+.ux-wind path{fill:none;stroke:#3e8a4e;stroke-width:6;stroke-linecap:round;stroke-dasharray:46 54;stroke-dashoffset:46;opacity:0;animation:uxWind 2.2s cubic-bezier(.35,0,.25,1) infinite}
+.ux-wind path:nth-child(2){animation-delay:.7s;stroke:#7dbb8a}
 .ux-wind path:nth-child(3){animation-delay:1.4s}
 @keyframes uxWind{0%{stroke-dashoffset:46;opacity:0}12%{opacity:1}75%{opacity:1}100%{stroke-dashoffset:-54;opacity:0}}
 @media (prefers-reduced-motion:reduce){.ux-wind path{animation:none;stroke-dasharray:none;opacity:.8}}
 #uxBar .ux-logo{font-size:32px}
-#splash .sp-row:last-of-type .sp-word{line-height:0;padding:.06em 0}
-#splash .ux-logo{font-size:1.08em}
+/* 시작 화면 (도양님이 준 시안: 초록 바탕, 소리 동심원, 헤드폰, 소리 막대, 로고) */
+#splash.ux-sp{background:#3e8a4e;color:#fff;justify-content:center;gap:0}
+#splash.ux-sp>*:not(.ux-spw){display:none!important}
+.ux-spw{display:flex;flex-direction:column;align-items:center;width:min(86vw,360px)}
+.ux-ring{position:relative;width:min(74vw,300px);aspect-ratio:1;display:grid;place-items:center}
+.ux-ring i{position:absolute;inset:0;border:2.5px dashed rgba(255,255,255,.75);border-radius:50%}
+.ux-ring i:nth-child(2){inset:13%;border-color:rgba(255,255,255,.6)}
+.ux-ring i:nth-child(3){inset:26%;border-color:rgba(255,255,255,.45)}
+.ux-ring b{position:relative;width:34%;aspect-ratio:1;border-radius:50%;background:#e8f1ea;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(255,255,255,.35)}
+.ux-ring b svg{width:52%;height:52%;fill:none;stroke:#2f7a40;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ux-bars{display:flex;align-items:center;gap:5px;height:46px;margin:18px 0 14px}
+.ux-bars i{width:4px;border-radius:3px;background:#fff;opacity:.9;height:var(--h)}
+.ux-bars i.d{width:5px;height:5px;border-radius:50%;opacity:.7}
+.ux-pill{background:#fff;border-radius:22px;padding:12px 26px;line-height:0}
+.ux-pill img{height:52px;width:auto;display:block}
+.ux-tag{margin-top:14px;padding:7px 20px;border-radius:999px;background:#fff;color:#2f7a40;font:800 14px/1 var(--font);letter-spacing:.04em}
+.ux-sub{margin-top:18px;color:#fff;font:700 16px/1.4 var(--font);letter-spacing:-.01em}
+@media (prefers-reduced-motion:no-preference){
+ .ux-ring i{animation:uxRing 2.6s ease-out infinite}
+ .ux-ring i:nth-child(2){animation-delay:.25s}.ux-ring i:nth-child(3){animation-delay:.5s}
+ .ux-ring b{animation:uxPulse 1.6s ease-out infinite}
+ .ux-bars i:not(.d){transform-origin:center;animation:uxBar .9s ease-in-out infinite alternate;animation-delay:calc(var(--k)*-.11s)}
+ .ux-spw{animation:uxIn .5s cubic-bezier(.2,.8,.2,1) both}
+}
+@keyframes uxRing{0%{transform:scale(.92);opacity:.4}40%{opacity:1}100%{transform:scale(1.04);opacity:.55}}
+@keyframes uxPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.4)}100%{box-shadow:0 0 0 18px rgba(255,255,255,0)}}
+@keyframes uxBar{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@keyframes uxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .app{padding-top:calc(var(--ux-bar) + 6px)}
 @media (min-width:521px){#uxBar{top:20px;border-radius:26px 26px 0 0;max-width:480px}}
 .view>.back:first-child,.view:not(#view-home)>.back:first-child{display:none}
@@ -177,8 +203,14 @@ JS = r"""
 var LOGO='@@LOGO@@';
 var WIND='<svg class="ux-wind" viewBox="0 0 64 48" aria-hidden="true"><path d="M4 14 H40 c8 0 10-10 3-10"/><path d="M4 26 H52 c9 0 11 12 3 12"/><path d="M10 38 H30"/></svg>';
 var LOGOH='<span class="ux-logo"><img src="'+LOGO+'" alt="신양愛소리">'+WIND+'</span>';
-/* 시작 화면의 앱 이름을 로고 그림으로 */
-(function(){var r=document.querySelectorAll('#splash .sp-row');var w=r.length&&r[r.length-1].querySelector('.sp-word');if(w&&w.textContent.indexOf('\u611b')>=0){w.innerHTML=LOGOH.replace(' alt="신양愛소리"',' alt=""')}})();
+/* 시작 화면: 도양님이 준 시안대로 다시 그린다(닫히는 시간·누르면 닫힘은 원래 것 그대로) */
+(function(){var sp=document.getElementById('splash');if(!sp||sp.querySelector('.ux-spw'))return;
+  var H=[6,10,16,12,22,30,18,38,46,30,40,24,34,20,14,22,12,8],bars='<i class="d"></i><i class="d"></i><i class="d"></i>';
+  H.forEach(function(h,k){bars+='<i style="--h:'+h+'px;--k:'+k+'"></i>'});bars+='<i class="d"></i><i class="d"></i><i class="d"></i>';
+  var w=document.createElement('div');w.className='ux-spw';w.setAttribute('aria-hidden','true');
+  w.innerHTML='<div class="ux-ring"><i></i><i></i><i></i><b><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><path d="M4 15a2 2 0 012-2h1v6H6a2 2 0 01-2-2z"/><path d="M20 15a2 2 0 00-2-2h-1v6h1a2 2 0 002-2z"/></svg></b></div>'+
+    '<div class="ux-bars">'+bars+'</div><div class="ux-pill"><img src="'+LOGO+'" alt=""></div><div class="ux-tag">SOUNDSCAPE APP</div><p class="ux-sub">소리로 쉬고, 정보로 안심하는 여행</p>';
+  sp.classList.add('ux-sp');sp.appendChild(w);sp.setAttribute('aria-label','신양애소리. 소리로 쉬고, 정보로 안심하는 여행')})();
 function $(i){return document.getElementById(i)}
 function q(s,r){return (r||document).querySelector(s)}
 function qa(s,r){return [].slice.call((r||document).querySelectorAll(s))}
@@ -341,6 +373,42 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 """
 
 
+# ── 초록 테마 (2026-12-02 이도양 "어플 전체의 색을 파랑색이 아닌 초록색 테마로") ──
+# 화면 파일 안의 파란 계열 색(색상각 195~235°)을 같은 밝기의 초록(135°, 로고·시작 화면의 #3E8A4E 계열)으로 바꾼다.
+# 바다 물결 그림의 청록(#0891b2 등, 190° 근처)과 보라·빨강 같은 의미 색은 그대로 둔다.
+import re, colorsys
+GREEN_HUE = 135 / 360
+
+# 지도 바다(#cfe0fb)·해안선(#9db4d6)과 항구 표시점(#2054ae)은 바다·항구를 뜻하는 색이라 파랑으로 둔다.
+KEEP = {'#cfe0fb', '#9db4d6', '#2054ae'}
+
+def _green_hex(m):
+    h = m.group(0)
+    if h.lower() in KEEP:
+        return h
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    H, L, S = colorsys.rgb_to_hls(r, g, b)
+    if not (195 / 360 <= H <= 235 / 360) or S < 0.25:
+        return h
+    S2 = S * (0.55 if L < 0.85 else 0.75)
+    r, g, b = colorsys.hls_to_rgb(GREEN_HUE, L, S2)
+    return '#%02x%02x%02x' % (round(r * 255), round(g * 255), round(b * 255))
+
+def _green_rgba(m):
+    r, g, b = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    new = _green_hex(re.match(r'.*', '#%02x%02x%02x' % (r, g, b)))
+    return 'rgba(%d,%d,%d,' % (int(new[1:3], 16), int(new[3:5], 16), int(new[5:7], 16))
+
+def greenify(html):
+    # 그림 자료(base64) 안은 건드리지 않는다
+    parts = re.split(r'(data:[a-z/+0-9.-]+;base64,[A-Za-z0-9+/=]+)', html)
+    for i in range(0, len(parts), 2):
+        t = re.sub(r'#[0-9a-fA-F]{6}\b', _green_hex, parts[i])
+        t = re.sub(r'rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,', _green_rgba, t)
+        parts[i] = t
+    return ''.join(parts)
+
+
 def apply(html: str) -> str:
     if 'id="ux-css"' in html:
         return html
@@ -351,7 +419,8 @@ def apply(html: str) -> str:
     pre = ('<style id="ux-pre">html:not(.ux-on) .app{visibility:hidden}</style>'
            '<script>setTimeout(function(){document.documentElement.classList.add("ux-on")},2500)</script>')
     j = html.find('<body>')
-    return html[:j + 6] + pre + html[j + 6:] if j >= 0 else pre + html
+    html = html[:j + 6] + pre + html[j + 6:] if j >= 0 else pre + html
+    return greenify(html)
 
 
 if __name__ == '__main__':
