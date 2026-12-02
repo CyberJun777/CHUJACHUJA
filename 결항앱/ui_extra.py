@@ -13,7 +13,10 @@ v1.7 화면 파일 위에 CSS와 보조 스크립트만 덧붙인다(원본 스�
 - 배 운항: 바로가기 띠(오늘·확률·바다·예보·기록), 지난 기록 묶음은 접어 둠.
 - 글자 크기와 색 대비를 키우고, 낱말 중간에서 줄이 끊기지 않게 함.
 """
-import sys
+import sys, os, base64
+
+# 도양님이 준 손글씨 로고(2026-12-02). 흰 바탕을 투명하게 바꿔 담아 둔 파일.
+LOGO = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logo_sinyang.png'), 'rb').read()).decode()
 
 CSS = r"""
 :root{--muted:#44546a;--ux-red:#d92d2a;--ux-bar:56px}
@@ -26,6 +29,18 @@ body{font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
 #uxAsk{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 11px;border:1.5px solid var(--hero);border-radius:999px;background:#fff;color:var(--hero);font:700 15px/1 var(--font);cursor:pointer}
 #uxAsk svg{width:20px;height:20px}
 #sybot-fab{display:none!important}
+/* 로고와 오른쪽 바람 효과 */
+.ux-logo{display:inline-flex;align-items:center;gap:.12em;line-height:0}
+.ux-logo img{display:block;height:1em;width:3.29em}
+.ux-wind{display:block;width:1.15em;height:.85em;overflow:visible;margin-left:.04em}
+.ux-wind path{fill:none;stroke:#2f8fd8;stroke-width:6;stroke-linecap:round;stroke-dasharray:46 54;stroke-dashoffset:46;opacity:0;animation:uxWind 2.2s cubic-bezier(.35,0,.25,1) infinite}
+.ux-wind path:nth-child(2){animation-delay:.7s;stroke:#5fb2ea}
+.ux-wind path:nth-child(3){animation-delay:1.4s}
+@keyframes uxWind{0%{stroke-dashoffset:46;opacity:0}12%{opacity:1}75%{opacity:1}100%{stroke-dashoffset:-54;opacity:0}}
+@media (prefers-reduced-motion:reduce){.ux-wind path{animation:none;stroke-dasharray:none;opacity:.8}}
+#uxBar .ux-logo{font-size:32px}
+#splash .sp-row:last-of-type .sp-word{line-height:0;padding:.06em 0}
+#splash .ux-logo{font-size:1.08em}
 .app{padding-top:calc(var(--ux-bar) + 6px)}
 @media (min-width:521px){#uxBar{top:20px;border-radius:26px 26px 0 0;max-width:480px}}
 .view>.back:first-child,.view:not(#view-home)>.back:first-child{display:none}
@@ -159,6 +174,11 @@ section.ux-fold:not(.open)>:not(h2){position:absolute!important;left:20px;right:
 
 JS = r"""
 (function(){
+var LOGO='@@LOGO@@';
+var WIND='<svg class="ux-wind" viewBox="0 0 64 48" aria-hidden="true"><path d="M4 14 H40 c8 0 10-10 3-10"/><path d="M4 26 H52 c9 0 11 12 3 12"/><path d="M10 38 H30"/></svg>';
+var LOGOH='<span class="ux-logo"><img src="'+LOGO+'" alt="신양愛소리">'+WIND+'</span>';
+/* 시작 화면의 앱 이름을 로고 그림으로 */
+(function(){var r=document.querySelectorAll('#splash .sp-row');var w=r.length&&r[r.length-1].querySelector('.sp-word');if(w&&w.textContent.indexOf('\u611b')>=0){w.innerHTML=LOGOH.replace(' alt="신양愛소리"',' alt=""')}})();
 function $(i){return document.getElementById(i)}
 function q(s,r){return (r||document).querySelector(s)}
 function qa(s,r){return [].slice.call((r||document).querySelectorAll(s))}
@@ -193,7 +213,7 @@ function more(els,label){
 function bar(){
   var app=q('.app');if(!app||$('uxBar'))return;
   var b=document.createElement('div');b.id='uxBar';
-  b.innerHTML='<button type="button" class="ux-brand" aria-label="신양애소리 홈으로">신양<span class="ux-ae">愛</span>소리</button><button type="button" id="uxAsk">'+IC.ask+'물어보기</button>';
+  b.innerHTML='<button type="button" class="ux-brand" aria-label="신양애소리 홈으로">'+LOGOH+'</button><button type="button" id="uxAsk">'+IC.ask+'물어보기</button>';
   app.insertBefore(b,app.firstChild);
   q('.ux-brand',b).onclick=function(){if(location.hash&&location.hash!=='#home')location.hash='home';else window.scrollTo(0,0)};
   $('uxAsk').onclick=function(){var f=$('sybot-fab');if(f)f.click()};
@@ -324,7 +344,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 def apply(html: str) -> str:
     if 'id="ux-css"' in html:
         return html
-    add = '<style id="ux-css">' + CSS + '</style>\n<script id="ux-js">' + JS + '</script>\n'
+    add = '<style id="ux-css">' + CSS + '</style>\n<script id="ux-js">' + JS.replace('@@LOGO@@', LOGO) + '</script>\n'
     i = html.rfind('</body>')
     html = html[:i] + add + html[i:] if i >= 0 else html + add
     # 새 화면이 준비되기 전에 예전 배치가 잠깐 비치지 않게 가린다(2.5초 뒤에는 무조건 보임).
