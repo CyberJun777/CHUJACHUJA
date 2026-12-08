@@ -1737,7 +1737,7 @@ body.sx-demo-on .live-stale{display:none}
     var hn=$('homeNow');if(hn&&!hn.querySelector('.sx-k')){var k=document.createElement('span');k.className='sx-k';k.textContent='소리 여행 안심 정보';hn.insertBefore(k,hn.firstChild)}
     // ── 3) 배가 쉬는 날 ──
     if(stay){var s=document.createElement('section');s.className='sx-card sx-stay';s.id='sxStay';
-      var names=ships.join('·'),why=storm?'기상 악화로 '+names+' 모두 운항하지 않습니다.':names+' 모두 운항하지 않는 날입니다.';
+      var names=ships.join('·'),why=storm?'기상 악화로 '+names+' 모두 운항하지 않습니다.':names+' 모두 운항하지 않는 날입니다.';if(storm){var jo=function(w,a,b){var c=w.charCodeAt(w.length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b)},wxs=ships.filter(function(n){return S.some(function(x){return x.ship===n&&(x.se==='통제'||x.why==='기상악화')})}),oth=ships.filter(function(n){return wxs.indexOf(n)<0&&S.some(function(x){return x.ship===n})});if(oth.length)why='기상 악화로 '+jo(wxs.join('·'),'이','가')+' 쉬고, '+oth.map(function(n){var r=S.filter(function(x){return x.ship===n&&x.why})[0];return jo(n,'은','는')+' '+(r?jo(r.why,'으로','로'):'선사 사정으로')}).join(', ')+' 쉽니다.'}
       s.innerHTML='<span class="section-kicker">'+day+'은 배가 쉬는 날</span><h2>섬에 하루 더 머무는 날,<br>이런 소리를 들어 보세요</h2><p>'+why+'</p><ul>'+
         '<li><b>파도</b> 파고 '+B.wh.toFixed(1)+' m, 소리 '+w.w+'. '+(rough?'<span class="warn">해안에는 내려가지 말고</span> 신양항 대합실이나 마을 안쪽에서 멀리서 들으세요.':'장작평사와 모진이몽돌해변에서 몽돌 구르는 소리를 들어 보세요.')+'</li>'+
         '<li><b>바람</b> '+B.ws.toFixed(1)+' m/s, '+a.d+'.</li>'+
