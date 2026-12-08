@@ -228,6 +228,7 @@ import nav_extra; t=nav_extra.apply(t)  # 내 위치·길찾기
 import impeccable_fix; t=impeccable_fix.apply(t)  # 2026-11-30 디자인 진단 반영: 크기·누르는 영역·빈 상태
 import splash_extra; t=splash_extra.apply(t)  # 2026-11-30 시작 화면(스플래시)
 import reason_extra; t=reason_extra.apply(t)  # 2026-12-01 운항하지 않는 이유 안내
+import closed_fix; t=closed_fix.apply(t)  # 2026-12-08 결항 편은 확률 대신 결항, 기상악화=결항, 선사 홈페이지 추자 시각
 import chatbot_extra; t=chatbot_extra.apply(t)  # 2026-12-01 v1.2 정해진 질문형 안내 챗봇
 import three_extra; t=three_extra.apply(t)  # 2026-12-01 v1.3 three.js 바다 물결
 open('guide.tpl.html','w',encoding='utf-8').write(t)

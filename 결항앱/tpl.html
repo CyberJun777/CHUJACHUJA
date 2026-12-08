@@ -237,6 +237,20 @@ section[hidden]{display:none!important}
   var SEASON=['겨울철(12~2월)','봄철(3~5월)','여름철(6~8월)','가을철(9~11월)'];
   function seasonOf(m){return m===11||m<2?0:m<5?1:m<8?2:3}
   D.ships=D.ships.filter(function(s){return s.last>='2025'});
+  /*closed_fix*/(function(){var L=D.live;if(!L||!L.schedule)return;var by={};L.schedule.forEach(function(x){(by[x.ship]=by[x.ship]||[]).push(x)});
+  L.schedule=L.schedule.filter(function(x){return !(x.se==='비운'&&x.why==='운영적자'&&by[x.ship].some(function(y){return y.why!=='운영적자'}))})})();
+  function sfShut(s,f){var L=D.live;if(isStale()||f.ef.slice(0,8)!==L.date)return '';var pm=f.ef.slice(8,10)==='12';
+    var r=(L.schedule||[]).filter(function(x){return x.ship===s.name&&((+x.t>=1200)===pm)});
+    if(!r.length||r.some(function(x){return x.se==='정상'}))return '';
+    return r.some(function(x){return x.se==='통제'||x.why==='기상악화'})?'결항':'휴항'}
+  function sfLine(s){var F=D.sf;if(!F||s.name!=='산타모니카'||isStale()||F.date!==D.live.date)return '';
+    function t(c){return '제주행 '+esc(c['추자→제주']||'-')+' · 진도행 '+esc(c['추자→진도']||'-')}
+    function has(c){return c&&(c['추자→제주']||c['추자→진도'])}
+    function off(c){return /결항|휴항/.test((c['추자→제주']||'')+(c['추자→진도']||''))&&!/\d/.test((c['추자→제주']||'')+(c['추자→진도']||''))}
+    var c=F.chuja||{},n=F.next||{},nc=n.chuja||{},h='';
+    if(has(c))h+=off(c)?'선사 홈페이지에도 오늘 결항으로 올라 있습니다.':'선사 홈페이지 시간표, 오늘 추자 출항: '+t(c);
+    if(has(nc)&&off(c))h+=' 내일('+(+String(n.date).slice(4,6))+'/'+(+String(n.date).slice(6))+') 추자 출항: '+t(nc);
+    return h?'<span class="why">'+h+'</span>':''}
   var now=new Date(), state={ship:0,month:now.getMonth()};
   // 받침에 따라 이/가를 고른다 (송림블루오션이, 산타모니카가)
   function iga(w){var c=w.charCodeAt(w.length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이':'가')}
@@ -255,11 +269,12 @@ section[hidden]{display:none!important}
     if(!n){cls='';st='편성 없음';txt=day+' 운항 스케줄에 이 배가 없습니다.'}
     else if(ok===n){cls='ok';st='운항';txt=day+' '+n+'편 모두 정상 운항'}
     else if(ct===n){cls='bad';st='전편 통제';txt=day+' '+n+'편 모두 통제'}
-    else if(of===n){cls='';st='휴항';txt=day+' '+n+'편 모두 운항하지 않음'}
+    else if(of===n){/*closed_fix2*/var wx=r.some(function(x){return x.why==='기상악화'});cls=wx?'bad':'';st=wx?'결항':'휴항';txt=day+' '+n+'편 모두 운항하지 않음'}
     else if(ok){cls='warn';st='일부 운항';txt=day+' '+n+'편 중 '+ok+'편 운항'+(ct?', '+ct+'편 통제':'')+(of?', '+of+'편 휴항':'')}
     else{cls='bad';st='운항 안 함';txt=day+' '+n+'편 중 '+ct+'편 통제, '+of+'편 휴항'}
     return {r:r,n:n,ok:ok,cls:cls,st:st,txt:txt,why:why}}
-  function shipRow(s){var a=shipState(s);
+  function shipRow(s){return shipRow0(s).replace('</div>',sfLine(s)+'</div>')}
+  function shipRow0(s){var a=shipState(s);
     return '<li><div><b>'+esc(s.name)+'</b><span>'+esc(s.route)+'</span><span class="why">'+esc(a.txt)+(a.why.length?' · 사유: '+esc(a.why.join(', ')):'')+'</span></div><span class="pill '+a.cls+'">'+a.st+'</span></li>'}
   $('today').textContent=D.live.fetched.slice(5,10).replace('-','월 ')+'일 '+D.live.fetched.slice(11)+' 갱신';
 
@@ -293,8 +308,8 @@ section[hidden]{display:none!important}
     g.fillStyle=css('--ink');g.beginPath();g.arc(X(w),Y(s),6,0,7);g.fill();
   }
 
-  function pill(s){var c=s.se==='통제'?'bad':s.se==='비운'?'':s.st==='완료'?'ok':s.st==='운항중'?'go':'';
-    var t=s.se==='통제'?'통제':s.se==='비운'?'휴항':s.st==='출항전'?'출항 전':s.st;
+  function pill(s){var c=s.se==='통제'?'bad':s.se==='비운'?(s.why==='기상악화'?'bad':''):s.st==='완료'?'ok':s.st==='운항중'?'go':'';
+    var t=s.se==='통제'?'통제':s.se==='비운'?(s.why==='기상악화'?'결항':'휴항'):s.st==='출항전'?'출항 전':s.st;
     return '<span class="pill '+c+'">'+t+'</span>'}
   function bu0(v){return v<-90?'–':v.toFixed(1)}
   function live(){
@@ -336,11 +351,11 @@ section[hidden]{display:none!important}
     $('fcsec').hidden=false;var WD=['일','월','화','수','목','금','토'],el=$('fc');el.textContent='';
     F.forEach(function(f){
       var y=+f.ef.slice(0,4),mo=+f.ef.slice(4,6),da=+f.ef.slice(6,8),pm=f.ef.slice(8,10)==='12';
-      var mw=(f.wh1+f.wh2)/2,ms=(f.s1+f.s2)/2,p=prob(s.pts,mw,ms),hi=prob(s.pts,f.wh2,f.s2),tone=p<15?'ok':p<40?'warn':'bad';
+      var mw=(f.wh1+f.wh2)/2,ms=(f.s1+f.s2)/2,p=prob(s.pts,mw,ms),hi=prob(s.pts,f.wh2,f.s2),tone=p<15?'ok':p<40?'warn':'bad';var cx=sfShut(s,f);
       var li=document.createElement('li'),b=document.createElement('button');
       b.innerHTML='<span class="d">'+mo+'/'+da+' '+WD[new Date(y,mo-1,da).getDay()]+'<small>'+(pm?'오후':'오전')+'</small></span>'+
-        '<span class="w"><b>파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m · 풍속 '+f.s1+'~'+f.s2+' m/s</b>'+f.wf+(hi>p+9?' · 예보 상단이면 '+hi+'%':'')+'</span>'+
-        '<span class="p" style="color:var(--'+tone+')">'+p+'%</span>';
+        '<span class="w"><b>파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m · 풍속 '+f.s1+'~'+f.s2+' m/s</b>'+f.wf+(!cx&&hi>p+9?' · 예보 상단이면 '+hi+'%':'')+'</span>'+
+        (cx?'<span class="p" style="color:var(--bad)">'+cx+'</span>':'<span class="p" style="color:var(--'+tone+')">'+p+'%</span>');
       b.tabIndex=-1;b.style.cursor='default';
       li.appendChild(b);el.appendChild(li)});
     var t0=F[0].fc;$('fchead').textContent=s.name+' 앞으로의 예보와 결항 확률';

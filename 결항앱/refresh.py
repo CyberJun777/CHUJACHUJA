@@ -52,6 +52,10 @@ for i in range(40):
 print('forecast',len(fc),fc[0]['fc'] if fc else None)
 if fc: live['fc']=fc
 d['live']=live
+import seaferry
+sf=seaferry.today(now); print('seaferry',sf and sf['chuja'])
+if sf: d['sf']=sf   # live 구조는 그대로 두고 따로 둔다
+elif d.get('sf',{}).get('date')!=today: d.pop('sf',None)
 json.dump(d,open('data.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 import skin
 h=skin.apply(open('tpl.html',encoding='utf-8').read()).replace('/*DATA*/null',json.dumps(d,ensure_ascii=False,separators=(',',':')))
