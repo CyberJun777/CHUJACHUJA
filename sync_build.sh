@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 S=/mnt/project-files/결항앱; P=/mnt/project-files
 git pull -q --no-edit origin "$(git rev-parse --abbrev-ref HEAD)"
-cp $S/*.py $S/*.css $S/guide.tpl.html $S/chuja-guide.html $S/tpl.html 결항앱/
+cp $S/*.py $S/*.css $S/선사시간표.json $S/guide.tpl.html $S/chuja-guide.html $S/tpl.html 결항앱/
 mkdir -p 결항앱/vendor; cp $S/vendor/* 결항앱/vendor/
 rm -f 결항앱/*.before_*.py; cp $S/logo_sinyang.png 결항앱/; rm -rf 결항앱/photos; cp -r $S/photos 결항앱/
 (cd 안드로이드앱/빌드소스 && ./build.sh 2>&1 | tail -2)

@@ -48,6 +48,10 @@ solo='<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta n
 open(os.path.join(HERE,'..','..','신양애소리.html'),'w',encoding='utf-8').write(solo)
 # 웹 주소(아이폰 사파리 등)로 열 때 쓰는 index.html은 v1.8 화면: 같은 파일에 소리 중심(v1.7)과 화면 개편(v1.8)을 덧붙인다.
 sys.path.insert(0,os.path.join(HERE,'..','..','결항앱'))
-import sound_extra,ui_extra
-open(os.path.join(HERE,'..','..','index.html'),'w',encoding='utf-8').write(ui_extra.apply(sound_extra.apply(solo)))
+import sound_extra,ui_extra,final_fix,json
+# 2026-12-08 발표 전 점검(final_fix): 최근 live.json과 선사 주간 시간표를 담고 문구·색·크기를 고친다.
+_R=os.path.join(HERE,'..','..')
+_live=json.load(open(os.path.join(_R,'data','live.json'),encoding='utf-8'))
+_sf=os.path.join(_R,'결항앱','선사시간표.json'); _sfw=json.load(open(_sf,encoding='utf-8')) if os.path.exists(_sf) else None
+open(os.path.join(_R,'index.html'),'w',encoding='utf-8').write(final_fix.apply(ui_extra.apply(sound_extra.apply(solo)),_live,_sfw))
 print('신양애소리.html',len(solo)//1024,'KB')

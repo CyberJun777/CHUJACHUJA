@@ -93,6 +93,38 @@ def apply3(h):
     return h
 
 
+# 7) 2026-12-08 밤 점검 뒤 도양님 결정("안내봇과 말 불일치만 고치기", "날짜랑 확률만 표기하자 너무 지저분하다").
+#    - 안내봇: 기상악화로 못 뜬 편은 "결항", 선사 사정은 "휴항". 예보 답은 날짜와 확률만, 오늘 이미 정해진 반나절은 확률 대신 결항·휴항·운항.
+#    - 결항 확률 칸: 날씨가 아닌 선사 사정으로 쉬는 날은 "오늘 결항"이 아니라 "오늘 휴항".
+#    - 예보 목록: 날짜와 확률만(파고·풍속·날씨·"예보 상단이면"은 뺌).
+MARK4 = '/*closed_fix4*/'
+REQ4 = (
+    ("window.__G={D:D,prob:prob,", "window.__G={shut:sfShut," + MARK4 + "D:D,prob:prob,"),
+    ("$('label').textContent='오늘 결항';",
+     "$('label').textContent=rest.some(function(x){return x.se==='통제'||x.why==='기상악화'})?'오늘 결항':'오늘 휴항';"),
+    ("'<span class=\"w\"><b>파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m · 풍속 '+f.s1+'~'+f.s2+' m/s</b>'+f.wf+(!cx&&hi>p+9?' · 예보 상단이면 '+hi+'%':'')+'</span>'+",
+     "'<span class=\"w\"></span>'+"),
+)
+# 안내봇(chatbot_extra)이 붙은 화면에만 있다.
+OPT4 = (
+    ("function stText(x){return x.se==='통제'?'운항 통제':x.se==='비운'?'휴항':",
+     "function stText(x){return x.se==='통제'?'결항':x.se==='비운'?(x.why==='기상악화'?'결항':'휴항'):"),
+    ("return '<li>'+when(f.ef)+': 파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m, '+e(f.wf)+' → <b>'+p+'%</b>'+(p<15?' (운항 가능성 높음)':p<40?' (주의)':' (결항 가능성 큼)')+'</li>'",
+     "var cx=G().shut?G().shut(s,f):'';return '<li>'+when(f.ef)+' <b>'+(cx||p+'%')+'</b></li>'"),
+    ("'<p>기상청 해상예보로 계산한 '+e(s.name)+' 결항 확률입니다.</p><ul>'",
+     "'<p>'+e(s.name)+' 결항 확률(예측)입니다.</p><ul>'"),
+)
+
+
+def apply4(h):
+    if MARK4 not in h:
+        h = _rep(h, REQ4)
+    for old, new in OPT4:
+        if h.count(old) == 1:
+            h = h.replace(old, new)
+    return h
+
+
 def apply(h):
     if K in h and h.count(K) == 1 and h.count(M) == 1:
         h = h.replace(K, K_NEW).replace(M, M_NEW)
@@ -103,7 +135,7 @@ def apply(h):
             if h.count(old) != 1:
                 raise SystemExit('closed_fix: 자리를 찾지 못함 ' + old[:40])
             h = h.replace(old, new)
-    return apply3(h)
+    return apply4(apply3(h))
 
 
 if __name__ == '__main__':
