@@ -241,7 +241,7 @@ section[hidden]{display:none!important}
   L.schedule=L.schedule.filter(function(x){return !(x.se==='비운'&&x.why==='운영적자'&&by[x.ship].some(function(y){return y.why!=='운영적자'}))})})();
   function sfShut(s,f){var L=D.live;if(isStale()||f.ef.slice(0,8)!==L.date)return '';var pm=f.ef.slice(8,10)==='12';
     var r=(L.schedule||[]).filter(function(x){return x.ship===s.name&&((+x.t>=1200)===pm)});
-    if(!r.length||r.some(function(x){return x.se==='정상'}))return '';
+    if(!r.length)return '';/*closed_fix3*/if(r.every(function(x){return x.se==='정상'}))return '운항';if(r.some(function(x){return x.se==='정상'}))return '';
     return r.some(function(x){return x.se==='통제'||x.why==='기상악화'})?'결항':'휴항'}
   function sfLine(s){var F=D.sf;if(!F||s.name!=='산타모니카'||isStale()||F.date!==D.live.date)return '';
     function t(c){return '제주행 '+esc(c['추자→제주']||'-')+' · 진도행 '+esc(c['추자→진도']||'-')}
@@ -355,11 +355,11 @@ section[hidden]{display:none!important}
       var li=document.createElement('li'),b=document.createElement('button');
       b.innerHTML='<span class="d">'+mo+'/'+da+' '+WD[new Date(y,mo-1,da).getDay()]+'<small>'+(pm?'오후':'오전')+'</small></span>'+
         '<span class="w"><b>파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m · 풍속 '+f.s1+'~'+f.s2+' m/s</b>'+f.wf+(!cx&&hi>p+9?' · 예보 상단이면 '+hi+'%':'')+'</span>'+
-        (cx?'<span class="p" style="color:var(--bad)">'+cx+'</span>':'<span class="p" style="color:var(--'+tone+')">'+p+'%</span>');
+        (cx?'<span class="p" style="color:var(--'+(cx==='운항'?'ok':'bad')+')">'+cx+'</span>':'<span class="p" style="color:var(--'+tone+')">'+p+'%</span>');
       b.tabIndex=-1;b.style.cursor='default';
       li.appendChild(b);el.appendChild(li)});
-    var t0=F[0].fc;$('fchead').textContent=s.name+' 앞으로의 예보와 결항 확률';
-    $('fcnote').textContent='기상청 제주도북부앞바다 해상예보('+(+t0.slice(4,6))+'월 '+(+t0.slice(6,8))+'일 '+t0.slice(8,10)+'시 발표)의 파고·풍속 범위 가운데값으로 계산했습니다. 예보는 구역 전체 범위라 추자도 부이 관측값과 차이가 날 수 있습니다.';
+    var t0=F[0].fc;$('fchead').textContent=s.name+' 앞으로의 결항 확률 (예측)';
+    $('fcnote').textContent='기상청 제주도북부앞바다 해상예보('+(+t0.slice(4,6))+'월 '+(+t0.slice(6,8))+'일 '+t0.slice(8,10)+'시 발표)의 파고·풍속 범위 가운데값으로 계산했습니다. 예보는 구역 전체 범위라 추자도 부이 관측값과 차이가 날 수 있습니다. 확률은 과거 기록으로 낸 예측이며, 실제 운항과 결항은 선사 발표를 따릅니다.';
   }
   function render(){
     var s=D.ships[state.ship], m=state.month, w=+$('wave').value, ws=+$('wind').value;
@@ -385,7 +385,7 @@ section[hidden]{display:none!important}
     var done=!stale&&r.length&&!rest.length&&r.every(function(x){return x.se==='정상'});
     V.classList.toggle('closed',!!shut);V.classList.toggle('sailing',!!(sail||done));V.classList.toggle('rough',!!(sail&&n&&p>=40));
     var nob=!L.buoy;V.classList.toggle('nodata',nob&&!shut&&!sail&&!done);
-    var past=n&&!nob?' 지금과 파고·풍속이 비슷했던 과거 <b>'+n+'</b>일 가운데 <b>'+c+'</b>일은 통제됐습니다(결항 확률 '+p+'%).':'';
+    var past=n&&!nob?' 지금과 파고·풍속이 비슷했던 과거 <b>'+n+'</b>일 가운데 <b>'+c+'</b>일은 통제됐습니다(과거 기록으로 낸 결항 확률 '+p+'%, 예측값).':'';
     if(shut){
       var why=[];rest.forEach(function(x){if(x.why&&why.indexOf(x.why)<0)why.push(x.why)});
       var all=rest.length===r.length,ct=rest.filter(function(x){return x.se==='통제'}).length;

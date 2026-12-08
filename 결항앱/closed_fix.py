@@ -57,19 +57,53 @@ K_NEW = "x.se==='비운'?(x.why==='기상악화'?'결항':'휴항'):'정상 운�
 M = "c=x.se==='통제'?'bad':x.se==='비운'?'off':'ok'"
 M_NEW = "c=x.se==='통제'||x.why==='기상악화'?'bad':x.se==='비운'?'off':'ok'"
 
+# 6) 2026-12-08 밤 발표 전 점검(도양님: "이장님이 배를 타고 오시니 절대 틀리면 안 된다").
+#    공식 기록이 정상 운항이면 확률 숫자 대신 "운항"을 쓰고, 확률은 예측이라고 분명히 적는다.
+MARK3 = '/*closed_fix3*/'
+REQ3 = (
+    ("if(!r.length||r.some(function(x){return x.se==='정상'}))return '';",
+     "if(!r.length)return '';" + MARK3 + "if(r.every(function(x){return x.se==='정상'}))return '운항';if(r.some(function(x){return x.se==='정상'}))return '';"),
+    ("(cx?'<span class=\"p\" style=\"color:var(--bad)\">'+cx+'</span>':",
+     "(cx?'<span class=\"p\" style=\"color:var(--'+(cx==='운항'?'ok':'bad')+')\">'+cx+'</span>':"),
+    ("일은 통제됐습니다(결항 확률 '+p+'%).'",
+     "일은 통제됐습니다(과거 기록으로 낸 결항 확률 '+p+'%, 예측값).'"),
+    ("' 앞으로의 예보와 결항 확률'", "' 앞으로의 결항 확률 (예측)'"),
+    ("차이가 날 수 있습니다.';",
+     "차이가 날 수 있습니다. 확률은 과거 기록으로 낸 예측이며, 실제 운항과 결항은 선사 발표를 따릅니다.';"),
+)
+# 홈 화면(안내 앱에만 있음): 오늘 공식 기록이 모두 정상이면 "결항 NN%" 대신 "운항", 오늘 이미 정해진 반나절은 예보 경고에서 뺀다.
+OPT3 = (
+    ("(p===null||off?'muted':p<15?'ok':p<40?'warn':'bad')",
+     "(p===null||off?'muted':(!G.stale()&&left.length&&left.length===L.schedule.filter(function(x){return x.ship===s.name}).length)?'ok':p<15?'ok':p<40?'warn':'bad')"),
+    ("(p===null||off?'–':'결항 '+p+'%')",
+     "(p===null||off?'–':(!G.stale()&&left.length&&left.length===L.schedule.filter(function(x){return x.ship===s.name}).length)?'운항':'결항 '+p+'%')"),
+    ("F.forEach(function(f){var pp=G.prob(",
+     "F.forEach(function(f){if(!G.stale()&&f.ef.slice(0,8)===L.date)return;var pp=G.prob("),
+    ("'<b>'+when+'에는 배가 뜨지 않을 수 있어요.</b> 예보 파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m, '+worst.s.name+' 결항 확률 '+worst.p+'%'",
+     "'<b>'+when+'에는 바다가 거칠어질 전망이에요.</b> 예보 파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m, '+worst.s.name+' 결항 확률 '+worst.p+'%(과거 기록으로 낸 예측, 실제 운항은 선사 발표)'"),
+)
+
+
+def apply3(h):
+    if MARK3 not in h:
+        h = _rep(h, REQ3)
+    for old, new in OPT3:
+        if h.count(old) == 1:
+            h = h.replace(old, new)
+    return h
+
 
 def apply(h):
     if K in h and h.count(K) == 1 and h.count(M) == 1:
         h = h.replace(K, K_NEW).replace(M, M_NEW)
     if MARK2 not in h:
         h = _rep(h, ((H, H_NEW), (I, I_NEW), (J, J_NEW)))
-    if MARK in h:
-        return h
-    for old, new in ((A, A + '\n  ' + A_ADD), (B, B + B_ADD), (C, C_NEW), (E, E_NEW), (G, G_NEW)):
-        if h.count(old) != 1:
-            raise SystemExit('closed_fix: 자리를 찾지 못함 ' + old[:40])
-        h = h.replace(old, new)
-    return h
+    if MARK not in h:
+        for old, new in ((A, A + '\n  ' + A_ADD), (B, B + B_ADD), (C, C_NEW), (E, E_NEW), (G, G_NEW)):
+            if h.count(old) != 1:
+                raise SystemExit('closed_fix: 자리를 찾지 못함 ' + old[:40])
+            h = h.replace(old, new)
+    return apply3(h)
 
 
 if __name__ == '__main__':
