@@ -857,7 +857,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
   L.schedule=L.schedule.filter(function(x){return !(x.se==='비운'&&x.why==='운영적자'&&by[x.ship].some(function(y){return y.why!=='운영적자'}))})})();
   function sfShut(s,f){var L=D.live;if(isStale()||f.ef.slice(0,8)!==L.date)return '';var pm=f.ef.slice(8,10)==='12';
     var r=(L.schedule||[]).filter(function(x){return x.ship===s.name&&((+x.t>=1200)===pm)});
-    if(!r.length||r.some(function(x){return x.se==='정상'}))return '';
+    if(!r.length)return '';/*closed_fix3*/if(r.every(function(x){return x.se==='정상'}))return '운항';if(r.some(function(x){return x.se==='정상'}))return '';
     return r.some(function(x){return x.se==='통제'||x.why==='기상악화'})?'결항':'휴항'}
   function sfLine(s){var F=D.sf;if(!F||s.name!=='산타모니카'||isStale()||F.date!==D.live.date)return '';
     function t(c){return '제주행 '+esc(c['추자→제주']||'-')+' · 진도행 '+esc(c['추자→진도']||'-')}
@@ -971,11 +971,11 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
       var li=document.createElement('li'),b=document.createElement('button');
       b.innerHTML='<span class="d">'+mo+'/'+da+' '+WD[new Date(y,mo-1,da).getDay()]+'<small>'+(pm?'오후':'오전')+'</small></span>'+
         '<span class="w"><b>파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m · 풍속 '+f.s1+'~'+f.s2+' m/s</b>'+f.wf+(!cx&&hi>p+9?' · 예보 상단이면 '+hi+'%':'')+'</span>'+
-        (cx?'<span class="p" style="color:var(--bad)">'+cx+'</span>':'<span class="p" style="color:var(--'+tone+')">'+p+'%</span>');
+        (cx?'<span class="p" style="color:var(--'+(cx==='운항'?'ok':'bad')+')">'+cx+'</span>':'<span class="p" style="color:var(--'+tone+')">'+p+'%</span>');
       b.tabIndex=-1;b.style.cursor='default';
       li.appendChild(b);el.appendChild(li)});
-    var t0=F[0].fc;$('fchead').textContent=s.name+' 앞으로의 예보와 결항 확률';
-    $('fcnote').textContent='기상청 제주도북부앞바다 해상예보('+(+t0.slice(4,6))+'월 '+(+t0.slice(6,8))+'일 '+t0.slice(8,10)+'시 발표)의 파고·풍속 범위 가운데값으로 계산했습니다. 예보는 구역 전체 범위라 추자도 부이 관측값과 차이가 날 수 있습니다.';
+    var t0=F[0].fc;$('fchead').textContent=s.name+' 앞으로의 결항 확률 (예측)';
+    $('fcnote').textContent='기상청 제주도북부앞바다 해상예보('+(+t0.slice(4,6))+'월 '+(+t0.slice(6,8))+'일 '+t0.slice(8,10)+'시 발표)의 파고·풍속 범위 가운데값으로 계산했습니다. 예보는 구역 전체 범위라 추자도 부이 관측값과 차이가 날 수 있습니다. 확률은 과거 기록으로 낸 예측이며, 실제 운항과 결항은 선사 발표를 따릅니다.';
   }
   function render(){
     var s=D.ships[state.ship], m=state.month, w=+$('wave').value, ws=+$('wind').value;
@@ -1001,7 +1001,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     var done=!stale&&r.length&&!rest.length&&r.every(function(x){return x.se==='정상'});
     V.classList.toggle('closed',!!shut);V.classList.toggle('sailing',!!(sail||done));V.classList.toggle('rough',!!(sail&&n&&p>=40));
     var nob=!L.buoy;V.classList.toggle('nodata',nob&&!shut&&!sail&&!done);
-    var past=n&&!nob?' 지금과 파고·풍속이 비슷했던 과거 <b>'+n+'</b>일 가운데 <b>'+c+'</b>일은 통제됐습니다(결항 확률 '+p+'%).':'';
+    var past=n&&!nob?' 지금과 파고·풍속이 비슷했던 과거 <b>'+n+'</b>일 가운데 <b>'+c+'</b>일은 통제됐습니다(과거 기록으로 낸 결항 확률 '+p+'%, 예측값).':'';
     if(shut){
       var why=[];rest.forEach(function(x){if(x.why&&why.indexOf(x.why)<0)why.push(x.why)});
       var all=rest.length===r.length,ct=rest.filter(function(x){return x.se==='통제'}).length;
@@ -1114,8 +1114,8 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
       var p=B?G.prob(s.pts,B.wh,B.ws):null,left=L.schedule.filter(function(x){return x.ship===s.name&&x.se==='정상'});
       var ctl=L.schedule.filter(function(x){return x.ship===s.name&&x.se==='통제'}).length,off=!ctl&&!left.length;
       var txt=ctl?'오늘 '+ctl+'편 통제':left.length?'오늘 '+left.map(function(x){return x.t.slice(0,2)+':'+x.t.slice(2)+' '+x.frm+'발'}).join(', '):L.schedule.some(function(x){return x.ship===s.name&&x.why==='기상악화'})?'오늘은 기상 악화로 운항하지 않음':'오늘은 휴항'+SYwhy.of(L,s.name);
-      rows+='<span class="mini"><span>'+s.name+'<small>'+s.route+' · '+txt+'</small></span><span class="pc" style="color:var(--'+(p===null||off?'muted':p<15?'ok':p<40?'warn':'bad')+')">'+(p===null||off?'–':'결항 '+p+'%')+'</span></span>';
-      F.forEach(function(f){var pp=G.prob(s.pts,(f.wh1+f.wh2)/2,(f.s1+f.s2)/2);if(!worst||pp>worst.p)worst={p:pp,f:f,s:s}});
+      rows+='<span class="mini"><span>'+s.name+'<small>'+s.route+' · '+txt+'</small></span><span class="pc" style="color:var(--'+(p===null||off?'muted':(!G.stale()&&left.length&&left.length===L.schedule.filter(function(x){return x.ship===s.name}).length)?'ok':p<15?'ok':p<40?'warn':'bad')+')">'+(p===null||off?'–':(!G.stale()&&left.length&&left.length===L.schedule.filter(function(x){return x.ship===s.name}).length)?'운항':'결항 '+p+'%')+'</span></span>';
+      F.forEach(function(f){if(!G.stale()&&f.ef.slice(0,8)===L.date)return;var pp=G.prob(s.pts,(f.wh1+f.wh2)/2,(f.s1+f.s2)/2);if(!worst||pp>worst.p)worst={p:pp,f:f,s:s}});
     });
     (function(){var st=G.stale(),has=L.schedule&&L.schedule.length;
       $('homeNow').innerHTML='<h2>'+(st?G.dlabel()+' 추자도 배 운항':'오늘 추자도 배')+'</h2>'+
@@ -1126,7 +1126,7 @@ section, .info-card { border: 0; border-radius: 16px; box-shadow: 0 1px 4px rgba
     $('boatRows').innerHTML=rows;var h=$('heads');
     if(!worst){h.className='heads';h.textContent='예보를 받지 못해 오늘 바다 상태 기준 확률만 보여 드립니다.'}
     else{var f=worst.f,when=(+f.ef.slice(4,6))+'월 '+(+f.ef.slice(6,8))+'일 '+(f.ef.slice(8,10)==='12'?'오후':'오전');
-      if(worst.p>=20){h.className='heads warn';h.innerHTML='<b>'+when+'에는 배가 뜨지 않을 수 있어요.</b> 예보 파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m, '+worst.s.name+' 결항 확률 '+worst.p+'%'}
+      if(worst.p>=20){h.className='heads warn';h.innerHTML='<b>'+when+'에는 바다가 거칠어질 전망이에요.</b> 예보 파고 '+f.wh1.toFixed(1)+'~'+f.wh2.toFixed(1)+' m, '+worst.s.name+' 결항 확률 '+worst.p+'%(과거 기록으로 낸 예측, 실제 운항은 선사 발표)'}
       else{h.className='heads';h.innerHTML='<b>앞으로 사흘은 뱃길이 순조로울 전망입니다.</b> 가장 높은 결항 확률 '+worst.p+'%('+when+')'}}
     $('seaLine').textContent=B?'지금 추자 바다는 파고 '+B.wh.toFixed(1)+' m, 바람 '+B.ws.toFixed(1)+' m/s입니다. '+(B.wh<1?'파도 소리가 잔잔한 시간이에요.':B.wh<2?'파도 소리가 또렷한 시간이에요.':'파도가 거칩니다. 해안 가까이는 피하세요.'):'';
   }
